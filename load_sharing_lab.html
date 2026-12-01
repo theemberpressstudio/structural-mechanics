@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Load Sharing Lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Two bars share one load through a rigid plate. Bar widths follow area, heights follow length, so the picture shows what the stiffness arithmetic says. */
+:root{
+  --bg:#f4f6f8; --panel:#ffffff; --fg:#17212b; --muted:#5a6876; --line:#d5dce4;
+  --accent:#0b6e6e; --barB:#b86a00; --ghost:#8794a3; --ok:#1d7a46; --warn:#a8530a; --block:#e3e8ee;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-head:'Space Grotesk','Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e141a; --panel:#161e26; --fg:#e6ebf0; --muted:#97a4b2; --line:#2b3641;
+    --accent:#3ec1c1; --barB:#f0a24a; --ghost:#7d8b9a; --ok:#4cc486; --warn:#e8a15c; --block:#242f3a; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e141a; --panel:#161e26; --fg:#e6ebf0; --muted:#97a4b2; --line:#2b3641;
+  --accent:#3ec1c1; --barB:#f0a24a; --ghost:#7d8b9a; --ok:#4cc486; --warn:#e8a15c; --block:#242f3a; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:14px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1120px;margin:0 auto;display:grid;gap:16px}
+header h1{font-family:var(--font-head);font-weight:600;font-size:1.6rem;margin:0 0 4px;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:72ch}
+.grid{display:grid;grid-template-columns:minmax(0,310px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0}
+.panel h2{font-family:var(--font-head);font-weight:500;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.stack{display:grid;gap:16px;min-width:0}
+.ctl{display:grid;gap:4px;margin-bottom:12px}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-weight:500}
+.ctl output{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+.b2 .ctl output{color:var(--barB)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.b2 input[type=range]{accent-color:var(--barB)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+select{width:100%;max-width:100%}
+button{cursor:pointer;font-weight:500}
+button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.chkrow{display:flex;gap:8px;align-items:center;margin-bottom:12px;font-weight:500}
+svg{display:block;width:100%;height:auto}
+.scroll{overflow-x:auto}
+.scroll svg.wide{min-width:620px}
+svg text{fill:var(--fg);font-family:var(--font-body);font-size:12px}
+svg .m{fill:var(--muted)}
+svg .t{font-variant-numeric:tabular-nums}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0}
+.tile .k{color:var(--muted);font-size:.75rem}
+.tile .v{font-family:var(--font-head);font-weight:600;font-size:1.2rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile .u{color:var(--muted);font-size:.75rem}
+.status{margin:12px 0 0;padding:8px 10px;border-radius:6px;border:1px solid var(--ok);color:var(--ok);font-weight:500}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:4px}
+.cmp div{border-left:3px solid var(--ghost);padding-left:8px}
+.cmp b{font-family:var(--font-head);font-size:1.15rem;font-variant-numeric:tabular-nums}
+ul.plain{margin:0;padding-left:18px;color:var(--muted)}
+ul.plain li{margin-bottom:4px}
+.chk{font-variant-numeric:tabular-nums;color:var(--muted)}
+.chk b{color:var(--ok)}
+.chk b.bad{color:var(--warn)}
+.leg{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:.8rem;margin-top:6px}
+.leg i{display:inline-block;width:18px;height:0;border-top:4px solid var(--accent);vertical-align:middle;margin-right:6px}
+.leg i.b{border-top-color:var(--barB)}
+.leg i.g{border-top:2px dashed var(--ghost)}
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header>
+    <h1>Load Sharing Lab</h1>
+    <p>Two bars hold one rigid plate. Equilibrium alone cannot say how the load splits, so the lab uses the one extra fact: both bars stretch by the same amount. Change a bar and watch the load move to the stiffer one. SI units. The grey dashed outline is the pinned reference.</p>
+  </header>
+
+  <div class="grid">
+    <div class="stack">
+      <section class="panel" aria-label="Load">
+        <h2>Load</h2>
+        <div class="ctl"><label for="P">Total load on the plate, P <output id="PO"></output></label><input id="P" type="range" min="0" max="200" step="1" value="100"></div>
+        <div class="chkrow"><input type="checkbox" id="fail"><label for="fail">Bar B has failed (take it away)</label></div>
+        <div class="btns">
+          <button id="pin" class="primary" type="button">Pin as reference</button>
+          <button id="reset" type="button">Reset</button>
+        </div>
+      </section>
+      <section class="panel" aria-label="Bar A">
+        <h2>Bar A</h2>
+        <div class="ctl"><label for="mA">Material</label><select id="mA"></select></div>
+        <div class="ctl"><label for="aA">Cross-section area <output id="aAO"></output></label><input id="aA" type="range" min="100" max="1500" step="25" value="400"></div>
+        <div class="ctl"><label for="lA">Length <output id="lAO"></output></label><input id="lA" type="range" min="0.5" max="4" step="0.1" value="2"></div>
+      </section>
+      <section class="panel b2" aria-label="Bar B">
+        <h2>Bar B</h2>
+        <div class="ctl"><label for="mB">Material</label><select id="mB"></select></div>
+        <div class="ctl"><label for="aB">Cross-section area <output id="aBO"></output></label><input id="aB" type="range" min="100" max="1500" step="25" value="600"></div>
+        <div class="ctl"><label for="lB">Length <output id="lBO"></output></label><input id="lB" type="range" min="0.5" max="4" step="0.1" value="2"></div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="panel" aria-label="Drawing">
+        <h2>Two bars under one plate</h2>
+        <div class="scroll"><svg class="wide" id="dr" viewBox="0 0 760 400" role="img" aria-label="Two bars carrying a rigid plate, drawn to scale, with the force in each bar and the share of load"></svg></div>
+        <div class="leg"><span><i></i>Bar A</span><span><i class="b"></i>Bar B</span><span><i class="g"></i>pinned reference</span><span>Width follows area, height follows length. A shorter bar stands on a grey block.</span></div>
+      </section>
+
+      <section class="panel" aria-label="Results" aria-live="polite">
+        <h2>Results</h2>
+        <div class="tiles" id="tiles"></div>
+        <p class="status" id="status"></p>
+      </section>
+
+      <section class="panel" aria-label="Chart">
+        <h2>Load in each bar as bar A gets thicker</h2>
+        <div class="scroll"><svg class="wide" id="c1" viewBox="0 0 760 250" role="img" aria-label="Force in bar A and bar B against the area of bar A"></svg></div>
+        <div class="leg"><span>Everything else stays as set. The total always equals P, but the split moves to the stiffer bar.</span></div>
+      </section>
+
+      <section class="panel" aria-label="Change compared with reference">
+        <h2>What changed since the pinned reference</h2>
+        <div class="cmp" id="cmp"></div>
+      </section>
+
+      <section class="panel" aria-label="Assumptions">
+        <h2>Assumptions and checks</h2>
+        <ul class="plain">
+          <li>Two straight bars, loaded along their axes, joined to a rigid plate on top and a rigid base. The plate stays flat, so both bars shorten by the same amount. Loads in compression shown; tension works the same way. Bars are assumed not to buckle, which Module 4 shows is only true for short, stocky bars.</li>
+          <li>Stiffness k = E × A ÷ L. Force in a bar = P × its k ÷ (kA + kB). Shortening = P ÷ (kA + kB). Stress = force ÷ area. Draft v0.1, not yet reviewed by a lecturer.</li>
+          <li>Material stiffness values are illustrations: steel 210 GPa, aluminium 70 GPa, timber 10 GPa.</li>
+          <li>Real structures also have joints that give, plates that tilt and bars that are not perfectly matched in length. This is a learning aid. Real structures must be designed and checked to the applicable standards.</li>
+        </ul>
+        <p class="chk" id="chk"></p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const MAT = {steel:{n:'Steel',E:210}, alu:{n:'Aluminium',E:70}, timber:{n:'Timber (along the grain)',E:10}};
+const DEF = {P:100, mA:'steel', aA:400, lA:2, mB:'alu', aB:600, lB:2, fail:false};
+let st = {...DEF}, ghost = {...DEF};
+
+function calc(s){
+  const kA = MAT[s.mA].E*1e9*s.aA*1e-6/s.lA;         // N/m
+  const kB = s.fail ? 0 : MAT[s.mB].E*1e9*s.aB*1e-6/s.lB;
+  const P = s.P*1e3, delta = P/(kA+kB);              // m
+  const FA = kA*delta, FB = kB*delta;                // N
+  return {s,kA,kB,FA:FA/1e3,FB:FB/1e3,delta:delta*1e3,
+          sA:FA/(s.aA*1e-6)/1e6, sB: s.fail?0:FB/(s.aB*1e-6)/1e6,
+          shareA: kA/(kA+kB)*100, shareB: kB/(kA+kB)*100};
+}
+function fmt(n,d=0){
+  let [i,f]=Math.abs(n).toFixed(d).split('.');
+  i=i.replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+  return (n<0&&Math.abs(n)>=Math.pow(10,-d)/2?'−':'')+i+(f?'.'+f:'');
+}
+function arrow(x,y1,y2,col,w){
+  const dir=Math.sign(y2-y1)||1;
+  return `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2-dir*8}" stroke="${col}" stroke-width="${w}"/><polygon points="${x},${y2} ${x-5},${y2-dir*10} ${x+5},${y2-dir*10}" fill="${col}"/>`;
+}
+const SC=45, FLOOR=330, XA=170, XB=330;
+function bars(s,ghostMode){
+  const Lmax=Math.max(s.lA, s.fail?0:s.lB), top=FLOOR-Lmax*SC;
+  const wA=14+46*Math.sqrt(s.aA/1500), wB=14+46*Math.sqrt(s.aB/1500);
+  return {top,wA,wB,Lmax};
+}
+function renderDraw(c,g){
+  const s=c.s, b=bars(s), gb=bars(g.s);
+  let o='';
+  o+=`<rect x="60" y="${FLOOR}" width="440" height="16" fill="var(--block)" stroke="var(--line)"/>`;
+  // ghost bars (drawn first)
+  const gtop=gb.top;
+  const gdraw=(x,w,L)=>`<rect x="${x-w/2}" y="${FLOOR-L*SC}" width="${w}" height="${L*SC}" fill="none" stroke="var(--ghost)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  o+=gdraw(XA,gb.wA,g.s.lA); if(!g.s.fail) o+=gdraw(XB,gb.wB,g.s.lB);
+  // pedestals and bars
+  const draw=(x,w,L,col)=>{
+    const h=L*SC, y=FLOOR-h;
+    let r='';
+    if (y>b.top+0.5) r+=`<rect x="${x-w/2-6}" y="${FLOOR-b.Lmax*SC+ (b.Lmax*SC-h)}" width="0" height="0"/>`;
+    r+=`<rect x="${x-w/2}" y="${y}" width="${w}" height="${h}" fill="${col}" opacity="0.85"/>`;
+    return r;
+  };
+  // pedestal blocks: bar sits under the plate, block fills the gap beneath it
+  const ped=(x,w,L)=>{ const gap=(b.Lmax-L)*SC; return gap>0.5?`<rect x="${x-w/2-8}" y="${FLOOR-b.Lmax*SC}" width="${w+16}" height="${gap}" fill="var(--block)" stroke="var(--line)"/>`:''; };
+  // A sits at top-aligned under plate: bar occupies [top, top+L*SC] and block beneath
+  const barTop=(L)=>b.top;
+  const drawTop=(x,w,L,col,lab)=>{
+    const h=L*SC, y=b.top, gap=(b.Lmax-L)*SC;
+    return `<rect x="${x-w/2}" y="${y}" width="${w}" height="${h}" fill="${col}" opacity="0.88"/>`+
+      (gap>0.5?`<rect x="${x-w/2-8}" y="${y+h}" width="${w+16}" height="${gap}" fill="var(--block)" stroke="var(--line)"/>`:'');
+  };
+  o+=drawTop(XA,b.wA,s.lA,'var(--accent)');
+  if(!s.fail) o+=drawTop(XB,b.wB,s.lB,'var(--barB)'); else o+=`<text class="m" x="${XB}" y="${b.top+40}" text-anchor="middle">Bar B failed</text>`;
+  // plate
+  o+=`<rect x="120" y="${b.top-14}" width="260" height="14" fill="var(--fg)" opacity="0.8"/>`;
+  // load arrow
+  if(s.P>0){ o+=arrow(250,b.top-70,b.top-16,'var(--fg)',3); o+=`<text class="t" x="262" y="${b.top-44}" font-weight="600">P = ${fmt(s.P)} kN</text>`; }
+  // labels beside bars
+  o+=`<text class="t" x="${XA}" y="${FLOOR+34}" text-anchor="middle" font-weight="600" fill="var(--accent)">A: ${fmt(c.FA,1)} kN</text><text class="m t" x="${XA}" y="${FLOOR+50}" text-anchor="middle">${fmt(c.sA,0)} MPa</text>`;
+  if(!s.fail) o+=`<text class="t" x="${XB}" y="${FLOOR+34}" text-anchor="middle" font-weight="600" fill="var(--barB)">B: ${fmt(c.FB,1)} kN</text><text class="m t" x="${XB}" y="${FLOOR+50}" text-anchor="middle">${fmt(c.sB,0)} MPa</text>`;
+  o+=`<text class="m t" x="${XA}" y="${FLOOR+66}" text-anchor="middle">${MAT[s.mA].n}, ${fmt(s.aA)} mm², ${fmt(s.lA,1)} m</text>`;
+  if(!s.fail) o+=`<text class="m t" x="${XB}" y="${FLOOR+66}" text-anchor="middle">${MAT[s.mB].n}, ${fmt(s.aB)} mm², ${fmt(s.lB,1)} m</text>`;
+  // share bar on right
+  o+=`<text class="m" x="540" y="30">Share of the load</text>`;
+  const bx=540,bw=190; const fa=c.shareA/100*bw;
+  o+=`<rect x="${bx}" y="40" width="${fa}" height="28" fill="var(--accent)"/><rect x="${bx+fa}" y="40" width="${bw-fa}" height="28" fill="var(--barB)"/>`;
+  o+=`<text class="t" x="${bx}" y="88" font-weight="600" fill="var(--accent)">A ${fmt(c.shareA,1)}%</text><text class="t" x="${bx+bw}" y="88" text-anchor="end" font-weight="600" fill="var(--barB)">B ${fmt(c.shareB,1)}%</text>`;
+  o+=`<line x1="${bx+bw/2}" y1="36" x2="${bx+bw/2}" y2="72" stroke="var(--fg)" stroke-dasharray="3 3"/><text class="m" x="${bx+bw/2}" y="110" text-anchor="middle" font-size="11">dashed line = equal split</text>`;
+  o+=`<text class="m" x="540" y="150">Both bars shorten by</text><text class="t" x="540" y="174" font-size="20" font-weight="600">${fmt(c.delta,3)} mm</text>`;
+  o+=`<text class="m" x="540" y="200" font-size="11">Same plate, so the same shortening.</text><text class="m" x="540" y="214" font-size="11">That single fact fixes the split.</text>`;
+  $('dr').innerHTML=o;
+}
+function niceMax(v){ const p=Math.pow(10,Math.floor(Math.log10(v))), f=v/p; return (f<=1?1:f<=2?2:f<=4?4:f<=5?5:10)*p; }
+function renderChart(c,g){
+  const s=c.s, left=60,right=730,top=22,bottom=206,xmin=100,xmax=1500;
+  const X=v=>left+(right-left)*(v-xmin)/(xmax-xmin);
+  const ymax=niceMax(Math.max(s.P,1));
+  const Y=v=>bottom-(bottom-top)*v/ymax;
+  let o=`<line x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}" stroke="var(--fg)"/><line x1="${left}" y1="${top}" x2="${left}" y2="${bottom}" stroke="var(--fg)"/>`;
+  for(let a=200;a<=1400;a+=200) o+=`<line x1="${X(a)}" y1="${bottom}" x2="${X(a)}" y2="${bottom+5}" stroke="var(--fg)"/><text class="m t" x="${X(a)}" y="${bottom+18}" text-anchor="middle">${a}</text>`;
+  for(let i=0;i<=4;i++){const v=ymax/4*i; o+=`<line x1="${left}" y1="${Y(v)}" x2="${right}" y2="${Y(v)}" stroke="var(--line)" stroke-width="0.5"/><text class="m t" x="${left-8}" y="${Y(v)+4}" text-anchor="end">${fmt(v,v%1?1:0)}</text>`;}
+  o+=`<text class="m" x="${(left+right)/2}" y="${bottom+38}" text-anchor="middle">area of bar A (mm²)</text><text class="m" x="4" y="12">force in each bar (kN)</text>`;
+  let a=[],b=[];
+  for(let A=xmin;A<=xmax;A+=25){ const r=calc({...s,aA:A}); a.push(`${X(A).toFixed(1)},${Y(r.FA).toFixed(1)}`); b.push(`${X(A).toFixed(1)},${Y(r.FB).toFixed(1)}`); }
+  o+=`<polyline points="${a.join(' ')}" fill="none" stroke="var(--accent)" stroke-width="3"/><polyline points="${b.join(' ')}" fill="none" stroke="var(--barB)" stroke-width="3"/>`;
+  o+=`<text class="t" x="${right-6}" y="${Y(calc({...s,aA:1500}).FA)-8}" text-anchor="end" font-weight="600" fill="var(--accent)">bar A</text>`;
+  if(!s.fail) o+=`<text class="t" x="${right-6}" y="${Y(calc({...s,aA:1500}).FB)+16}" text-anchor="end" font-weight="600" fill="var(--barB)">bar B</text>`;
+  const dots=(r,col)=>`<circle cx="${X(r.s.aA)}" cy="${Y(r.FA)}" r="6" fill="${col||'var(--accent)'}" stroke="var(--panel)" stroke-width="2"/>`+(r.s.fail?'':`<circle cx="${X(r.s.aA)}" cy="${Y(r.FB)}" r="6" fill="${col||'var(--barB)'}" stroke="var(--panel)" stroke-width="2"/>`);
+  o+=dots(g,'var(--ghost)')+dots(c);
+  $('c1').innerHTML=o;
+}
+function tile(k,v,u){return `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="u">${u}</div></div>`;}
+function renderTiles(c){
+  const s=c.s;
+  $('tiles').innerHTML=
+    tile('Force in bar A',fmt(c.FA,2),`kN, ${fmt(c.shareA,1)}% of P`)+
+    tile('Force in bar B',s.fail?'–':fmt(c.FB,2),s.fail?'failed':`kN, ${fmt(c.shareB,1)}% of P`)+
+    tile('Stress in bar A',fmt(c.sA,1),'MPa')+
+    tile('Stress in bar B',s.fail?'–':fmt(c.sB,1),s.fail?'failed':'MPa')+
+    tile('Shortening of the plate',fmt(c.delta,3),'mm')+
+    tile('Stiffness of A',fmt(c.kA/1e6,1),'MN/m, E×A÷L')+
+    tile('Stiffness of B',s.fail?'–':fmt(c.kB/1e6,1),s.fail?'failed':'MN/m, E×A÷L');
+  const el=$('status');
+  if(s.P===0){el.textContent='No load, so no force in either bar.';return;}
+  if(s.fail){el.textContent=`Bar B has gone, so bar A carries all of P. Its stress is ${fmt(c.sA,1)} MPa.`;return;}
+  const st=c.kA>=c.kB?'A':'B', pct=Math.max(c.shareA,c.shareB);
+  el.textContent=Math.abs(c.shareA-50)<0.05?'The bars are equally stiff, so they share the load equally.':`The stiffer bar, ${st}, takes ${fmt(pct,1)}% of the load.`;
+}
+function ratio(a,b){return Math.abs(b)<1e-12?'–':'× '+fmt(a/b,Math.abs(a/b)>=100?0:2);}
+function renderCmp(c,g){
+  const it=[['Force in A',c.FA,g.FA],['Force in B',c.FB,g.FB],['Stress in A',c.sA,g.sA],['Stress in B',c.sB,g.sB],['Shortening',c.delta,g.delta]];
+  $('cmp').innerHTML=it.map(([k,a,b])=>`<div><span style="color:var(--muted)">${k}</span><br><b>${(a===0&&b===0)?'–':ratio(a,b)}</b></div>`).join('');
+}
+function selfCheck(){
+  const cases=[[{},66.667,33.333,1.5873,166.67,55.556],[{lA:3},57.143,42.857,2.0408],[{aA:800},80,20,0.95238,100,33.333],
+    [{mB:'steel',aB:400},50,50,1.19048],[{fail:true},100,0,2.38095,250,0]];
+  let ok=0,n=0;
+  for(const [o,fa,fb,d,sa,sb] of cases){n++; const c=calc({...DEF,...o});
+    const g=(x,y)=>Math.abs(x-y)<0.002*Math.max(1,Math.abs(y));
+    if(g(c.FA,fa)&&g(c.FB,fb)&&g(c.delta,d)&&(sa===undefined||g(c.sA,sa))&&(sb===undefined||g(c.sB,sb))&&g(c.FA+c.FB,c.s.P)) ok++;}
+  $('chk').innerHTML=`Self-check against ${n} worked cases in the maths spine and workbook, including a failed bar: <b class="${ok===n?'':'bad'}">${ok}/${n} match</b>. This confirms the code matches the written formulas; an independent hand check against a textbook is still to be done.`;
+}
+function render(){const c=calc(st),g=calc(ghost);renderDraw(c,g);renderTiles(c);renderChart(c,g);renderCmp(c,g);}
+function syncUI(){$('PO').textContent=fmt(st.P)+' kN';$('aAO').textContent=fmt(st.aA)+' mm²';$('aBO').textContent=fmt(st.aB)+' mm²';$('lAO').textContent=fmt(st.lA,1)+' m';$('lBO').textContent=fmt(st.lB,1)+' m';}
+function setAll(){for(const k of ['P','aA','lA','aB','lB']) $(k).value=st[k]; $('mA').value=st.mA; $('mB').value=st.mB; $('fail').checked=st.fail; syncUI(); render();}
+for(const id of ['mA','mB']) $(id).innerHTML=Object.entries(MAT).map(([k,m])=>`<option value="${k}">${m.n}, E = ${m.E} GPa</option>`).join('');
+for(const k of ['P','aA','lA','aB','lB']) $(k).addEventListener('input',e=>{st[k]=parseFloat(e.target.value);syncUI();render();});
+for(const k of ['mA','mB']) $(k).addEventListener('change',e=>{st[k]=e.target.value;render();});
+$('fail').addEventListener('change',e=>{st.fail=e.target.checked;render();});
+$('pin').addEventListener('click',()=>{ghost={...st};render();});
+$('reset').addEventListener('click',()=>{st={...DEF};ghost={...DEF};setAll();});
+selfCheck(); setAll();
+</script>
+
+</body>
+</html>
