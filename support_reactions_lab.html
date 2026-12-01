@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support Reactions Lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* A plank on two supports, drawn as a free-body diagram. Loads and reactions are arrows whose lengths follow their size, so moving a load visibly moves the reactions. */
+:root{
+  --bg:#f4f6f8; --panel:#ffffff; --fg:#17212b; --muted:#5a6876; --line:#d5dce4;
+  --accent:#0b6e6e; --load:#b3402a; --ghost:#8794a3; --ok:#1d7a46; --beam:#c9d2dc;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-head:'Space Grotesk','Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e141a; --panel:#161e26; --fg:#e6ebf0; --muted:#97a4b2; --line:#2b3641;
+    --accent:#3ec1c1; --load:#ff8a70; --ghost:#7d8b9a; --ok:#4cc486; --beam:#34414d; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e141a; --panel:#161e26; --fg:#e6ebf0; --muted:#97a4b2; --line:#2b3641;
+  --accent:#3ec1c1; --load:#ff8a70; --ghost:#7d8b9a; --ok:#4cc486; --beam:#34414d; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:14px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1120px;margin:0 auto;display:grid;gap:16px}
+header h1{font-family:var(--font-head);font-weight:600;font-size:1.6rem;margin:0 0 4px;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:72ch}
+.grid{display:grid;grid-template-columns:minmax(0,310px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0}
+.panel h2{font-family:var(--font-head);font-weight:500;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.stack{display:grid;gap:16px;min-width:0}
+.ctl{display:grid;gap:4px;margin-bottom:12px}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-weight:500}
+.ctl output{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer;font-weight:500}
+button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+svg{display:block;width:100%;height:auto}
+.scroll{overflow-x:auto}
+.scroll svg.wide{min-width:620px}
+svg text{fill:var(--fg);font-family:var(--font-body);font-size:12px}
+svg .m{fill:var(--muted)}
+svg .t{font-variant-numeric:tabular-nums}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0}
+.tile .k{color:var(--muted);font-size:.75rem}
+.tile .v{font-family:var(--font-head);font-weight:600;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.tile .u{color:var(--muted);font-size:.75rem}
+.status{margin:12px 0 0;padding:8px 10px;border-radius:6px;border:1px solid var(--ok);color:var(--ok);font-weight:500}
+.work{margin:0;padding-left:18px;font-variant-numeric:tabular-nums}
+.work li{margin-bottom:6px}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.cmp div{border-left:3px solid var(--ghost);padding-left:8px}
+.cmp b{font-family:var(--font-head);font-size:1.15rem;font-variant-numeric:tabular-nums}
+ul.plain{margin:0;padding-left:18px;color:var(--muted)}
+ul.plain li{margin-bottom:4px}
+.chk{font-variant-numeric:tabular-nums;color:var(--muted)}
+.chk b{color:var(--ok)}
+.chk b.bad{color:#d9822b}
+.leg{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:.8rem;margin-top:6px}
+.leg i{display:inline-block;width:18px;height:0;border-top:4px solid var(--accent);vertical-align:middle;margin-right:6px}
+.leg i.l{border-top-color:var(--load)}
+.leg i.g{border-top:2px dashed var(--ghost)}
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header>
+    <h1>Support Reactions Lab</h1>
+    <p>A plank rests on two supports, like a scaffold board. Move the loads and watch the supports push back. The lab draws the free-body diagram, shows the balance equations with your numbers, and keeps a grey dashed reference. SI units, loads in kN, lengths in m.</p>
+  </header>
+
+  <div class="grid">
+    <div class="stack">
+      <section class="panel" aria-label="Plank">
+        <h2>Plank</h2>
+        <div class="ctl"><label for="S">Span between supports, S <output id="SO"></output></label><input id="S" type="range" min="2" max="8" step="0.25" value="4"></div>
+        <div class="ctl"><label for="w">Plank's own weight, w <output id="wO"></output></label><input id="w" type="range" min="0" max="2" step="0.05" value="0"></div>
+      </section>
+      <section class="panel" aria-label="Load 1">
+        <h2>Load 1</h2>
+        <div class="ctl"><label for="P1">Size, P₁ <output id="P1O"></output></label><input id="P1" type="range" min="0" max="10" step="0.25" value="2"></div>
+        <div class="ctl"><label for="a1">Distance from left support, a₁ <output id="a1O"></output></label><input id="a1" type="range" min="0" max="4" step="0.05" value="1"></div>
+      </section>
+      <section class="panel" aria-label="Load 2">
+        <h2>Load 2</h2>
+        <div class="ctl"><label for="P2">Size, P₂ <output id="P2O"></output></label><input id="P2" type="range" min="0" max="10" step="0.25" value="0"></div>
+        <div class="ctl"><label for="a2">Distance from left support, a₂ <output id="a2O"></output></label><input id="a2" type="range" min="0" max="4" step="0.05" value="3"></div>
+        <div class="btns">
+          <button id="pin" class="primary" type="button">Pin as reference</button>
+          <button id="reset" type="button">Reset</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="panel" aria-label="Free-body diagram">
+        <h2>Free-body diagram</h2>
+        <div class="scroll"><svg class="wide" id="dr" viewBox="0 0 760 330" role="img" aria-label="Plank on two supports with loads pushing down and reactions pushing up, arrow lengths to scale"></svg></div>
+        <div class="leg"><span><i class="l"></i>loads (down)</span><span><i></i>support reactions (up)</span><span><i class="g"></i>pinned reference</span><span>Arrow length follows size.</span></div>
+      </section>
+
+      <section class="panel" aria-label="Results" aria-live="polite">
+        <h2>Results</h2>
+        <div class="tiles" id="tiles"></div>
+        <p class="status" id="status"></p>
+      </section>
+
+      <section class="panel" aria-label="The balance equations">
+        <h2>The balance, step by step</h2>
+        <ol class="work" id="work"></ol>
+      </section>
+
+      <section class="panel" aria-label="Chart">
+        <h2>Support reactions as load 1 moves along the plank</h2>
+        <div class="scroll"><svg class="wide" id="c1" viewBox="0 0 760 250" role="img" aria-label="Left and right support reaction against position of load 1"></svg></div>
+        <div class="leg"><span>The load goes mostly to the nearer support. At a support it all goes there, and in the middle (with nothing else on the plank) it splits equally.</span></div>
+      </section>
+
+      <section class="panel" aria-label="Change compared with reference">
+        <h2>What changed since the pinned reference</h2>
+        <div class="cmp" id="cmp"></div>
+      </section>
+
+      <section class="panel" aria-label="Assumptions">
+        <h2>Assumptions and checks</h2>
+        <ul class="plain">
+          <li>One straight plank on two supports, loads acting straight down. One support is a pin and the other a roller, so each gives only an upward push. Both loads are point loads. The plank's own weight is spread evenly along its length.</li>
+          <li>Balance of vertical forces: R<sub>A</sub> + R<sub>B</sub> = total load. Balance of turning effect about the left support gives R<sub>B</sub>. Then R<sub>A</sub> follows. Draft v0.1, not yet reviewed by a lecturer.</li>
+          <li>Real supports can also push sideways, planks bend and sag, and real loads are not points. This is a learning aid. Real scaffolds and structures must be designed and checked to the applicable standards.</li>
+        </ul>
+        <p class="chk" id="chk"></p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const DEF = {S:4, w:0, P1:2, a1:1, P2:0, a2:3};
+let st = {...DEF}, ghost = {...DEF};
+function fmt(n,d=0){
+  const neg = n<0 && Math.abs(n)>=Math.pow(10,-d)/2; let [i,f]=Math.abs(n).toFixed(d).split('.');
+  i=i.replace(/\B(?=(\d{3})+(?!\d))/g,' '); return (neg?'−':'')+i+(f?'.'+f:'');
+}
+function norm(s){ return {...s, a1:Math.min(s.a1,s.S), a2:Math.min(s.a2,s.S)}; }
+function calc(s0){
+  const s=norm(s0), W=s.w*s.S, tot=s.P1+s.P2+W;
+  const mom = s.P1*s.a1 + s.P2*s.a2 + W*s.S/2;   // turning effect about left support
+  const RB = mom/s.S, RA = tot-RB;
+  return {s,W,tot,mom,RA,RB};
+}
+function arrow(x,y1,y2,col,w){ // from y1 to y2 with head at y2
+  const d=Math.sign(y2-y1)||1;
+  return `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2-d*8}" stroke="${col}" stroke-width="${w}"/><polygon points="${x},${y2} ${x-5},${y2-d*10} ${x+5},${y2-d*10}" fill="${col}"/>`;
+}
+const X0=80, XW=600, BY=170, AS=7;
+function renderDraw(c,g){
+  const s=c.s, X=a=>X0+XW*a/s.S, gX=a=>X0+XW*a/g.s.S;
+  let o='';
+  o+=`<rect x="${X0}" y="${BY}" width="${XW}" height="12" fill="var(--beam)" stroke="var(--fg)" stroke-width="1"/>`;
+  // supports
+  o+=`<polygon points="${X0},${BY+12} ${X0-14},${BY+34} ${X0+14},${BY+34}" fill="var(--panel)" stroke="var(--fg)" stroke-width="1.5"/>`;
+  o+=`<circle cx="${X0+XW}" cy="${BY+22}" r="10" fill="var(--panel)" stroke="var(--fg)" stroke-width="1.5"/>`;
+  o+=`<text class="m" x="${X0-22}" y="${BY+34}" text-anchor="end">A (pin)</text><text class="m" x="${X0+XW+22}" y="${BY+34}">B (roller)</text>`;
+  // ghost arrows
+  const GL=8; // px per kN for arrows
+  const ghostDown=(a,P)=>P>0?`<line x1="${gX(a)}" y1="${BY-P*GL-34}" x2="${gX(a)}" y2="${BY-2}" stroke="var(--ghost)" stroke-width="2" stroke-dasharray="4 3"/>`:'';
+  const ghostUp=(x,R)=>R>0.01?`<line x1="${x}" y1="${BY+34+8}" x2="${x}" y2="${BY+34+8+R*GL}" stroke="var(--ghost)" stroke-width="2" stroke-dasharray="4 3"/>`:'';
+  o+=ghostDown(g.s.a1,g.s.P1)+ghostDown(g.s.a2,g.s.P2)+ghostUp(X0-0.01+ (gX(0)-X0),g.RA)+ghostUp(X0+XW+(gX(g.s.S)-X0-XW),g.RB);
+  // loads
+  const load=(a,P,lab)=>P<=0?'':arrow(X(a),BY-P*GL-34,BY-2,'var(--load)',3)+`<text class="t" x="${X(a)+9}" y="${BY-P*GL-28}" font-weight="600" fill="var(--load)">${lab} = ${fmt(P,2)} kN</text>`;
+  o+=load(s.a1,s.P1,'P₁')+load(s.a2,s.P2,'P₂');
+  // own weight as small arrows
+  if(s.w>0){ for(let i=0;i<=10;i++){ const x=X0+XW*i/10; o+=arrow(x,BY-22,BY-2,'var(--load)',1.5); } o+=`<text class="m t" x="${X0+XW/2}" y="${BY-30}" text-anchor="middle">own weight ${fmt(s.w,2)} kN/m, ${fmt(c.W,2)} kN in all</text>`; }
+  // reactions (up arrows beneath supports; head at top)
+  const rea=(x,R,lab,anchor)=>R<0.005?`<text class="m t" x="${x}" y="${BY+110}" text-anchor="middle">${lab} = 0</text>`:arrow(x,BY+34+8+R*GL,BY+36,'var(--accent)',3)+`<text class="t" x="${x}" y="${BY+34+22+R*GL+8}" text-anchor="middle" font-weight="600" fill="var(--accent)">${lab} = ${fmt(R,2)} kN</text>`;
+  o+=rea(X0,c.RA,'R_A')+rea(X0+XW,c.RB,'R_B');
+  // dimensions
+  const dim=(x1,x2,y,lab)=>`<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="var(--muted)"/><line x1="${x1}" y1="${y-4}" x2="${x1}" y2="${y+4}" stroke="var(--muted)"/><line x1="${x2}" y1="${y-4}" x2="${x2}" y2="${y+4}" stroke="var(--muted)"/><text class="m t" x="${(x1+x2)/2}" y="${y-5}" text-anchor="middle">${lab}</text>`;
+  o+=dim(X0,X0+XW,22,`S = ${fmt(s.S,2)} m`);
+  if(s.P1>0) o+=dim(X0,X(s.a1),42,`a₁ = ${fmt(s.a1,2)}`);
+  if(s.P2>0) o+=dim(X0,X(s.a2),62,`a₂ = ${fmt(s.a2,2)}`);
+  $('dr').innerHTML=o;
+}
+function renderTiles(c){
+  const t=(k,v,u)=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="u">${u}</div></div>`;
+  $('tiles').innerHTML=t('Left support, R_A',fmt(c.RA,2),'kN, pushing up')+t('Right support, R_B',fmt(c.RB,2),'kN, pushing up')+t('Total load',fmt(c.tot,2),'kN, loads plus own weight')+t('Check: R_A + R_B',fmt(c.RA+c.RB,2),'kN, equals the total');
+  const el=$('status');
+  if(c.tot===0){el.textContent='Nothing on the plank, so the supports push with no force.';return;}
+  const hi=c.RA>c.RB?'left':'right', n=Math.abs(c.RA-c.RB)<0.005;
+  el.textContent=n?'The supports share the load equally.':`The ${hi} support carries more, ${fmt(Math.max(c.RA,c.RB)/c.tot*100,1)}% of the total.`;
+}
+function renderWork(c){
+  const s=c.s, parts=[];
+  if(s.P1>0) parts.push(`${fmt(s.P1,2)} × ${fmt(s.a1,2)}`);
+  if(s.P2>0) parts.push(`${fmt(s.P2,2)} × ${fmt(s.a2,2)}`);
+  if(s.w>0) parts.push(`${fmt(c.W,2)} × ${fmt(s.S/2,2)}`);
+  $('work').innerHTML=
+   `<li><b>Total load</b> = ${fmt(c.tot,2)} kN. The supports must push up with exactly this much in all.</li>`+
+   `<li><b>Turn about A.</b> The load's turning effect about A is ${parts.length?parts.join(' + '):'0'} = ${fmt(c.mom,2)} kN·m. Support B balances it: R_B × ${fmt(s.S,2)} = ${fmt(c.mom,2)}, so <b>R_B = ${fmt(c.RB,2)} kN</b>.</li>`+
+   `<li><b>Balance the forces.</b> R_A = ${fmt(c.tot,2)} − ${fmt(c.RB,2)} = <b>${fmt(c.RA,2)} kN</b>.</li>`;
+}
+function renderChart(c,g){
+  const s=c.s,left=60,right=730,top=22,bottom=206, base=calc({...s,P1:Math.max(s.P1,0.0001)});
+  const ymax=Math.max(1,Math.ceil(Math.max(c.tot,0.5)/2)*2), X=a=>left+(right-left)*a/s.S, Y=v=>bottom-(bottom-top)*v/ymax;
+  let o=`<line x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}" stroke="var(--fg)"/><line x1="${left}" y1="${top}" x2="${left}" y2="${bottom}" stroke="var(--fg)"/>`;
+  for(let i=0;i<=4;i++){const v=ymax/4*i; o+=`<line x1="${left}" y1="${Y(v)}" x2="${right}" y2="${Y(v)}" stroke="var(--line)" stroke-width="0.5"/><text class="m t" x="${left-8}" y="${Y(v)+4}" text-anchor="end">${fmt(v,v%1?1:0)}</text>`;}
+  for(let a=0;a<=s.S+1e-9;a+=s.S/4) o+=`<line x1="${X(a)}" y1="${bottom}" x2="${X(a)}" y2="${bottom+5}" stroke="var(--fg)"/><text class="m t" x="${X(a)}" y="${bottom+18}" text-anchor="middle">${fmt(a,2)}</text>`;
+  o+=`<text class="m" x="${(left+right)/2}" y="${bottom+38}" text-anchor="middle">position of load 1, a₁ (m from the left support)</text><text class="m" x="4" y="12">support reaction (kN)</text>`;
+  let A=[],B=[];
+  for(let k=0;k<=40;k++){const a=s.S*k/40, r=calc({...s,a1:a}); A.push(`${X(a).toFixed(1)},${Y(r.RA).toFixed(1)}`); B.push(`${X(a).toFixed(1)},${Y(r.RB).toFixed(1)}`);}
+  o+=`<polyline points="${A.join(' ')}" fill="none" stroke="var(--accent)" stroke-width="3"/><polyline points="${B.join(' ')}" fill="none" stroke="var(--load)" stroke-width="3" stroke-dasharray="7 4"/>`;
+  o+=`<text class="t" x="${left+36}" y="${Y(calc({...s,a1:0}).RA)-8}" fill="var(--accent)" font-weight="600">R_A</text><text class="t" x="${right-6}" y="${Y(calc({...s,a1:s.S}).RB)-8}" text-anchor="end" fill="var(--load)" font-weight="600">R_B</text>`;
+  const dot=(r,col)=>`<circle cx="${X(r.s.a1)}" cy="${Y(r.RA)}" r="6" fill="${col||'var(--accent)'}" stroke="var(--panel)" stroke-width="2"/><circle cx="${X(r.s.a1)}" cy="${Y(r.RB)}" r="6" fill="${col||'var(--load)'}" stroke="var(--panel)" stroke-width="2"/>`;
+  if(g.s.S===s.S) o+=dot(g,'var(--ghost)');
+  o+=dot(c);
+  $('c1').innerHTML=o;
+}
+function renderCmp(c,g){
+  const it=[['Left reaction',c.RA,g.RA],['Right reaction',c.RB,g.RB],['Total load',c.tot,g.tot]];
+  $('cmp').innerHTML=it.map(([k,a,b])=>`<div><span style="color:var(--muted)">${k}</span><br><b>${Math.abs(b)<1e-9?(Math.abs(a)<1e-9?'–':'new'):'× '+fmt(a/b,2)}</b></div>`).join('');
+}
+function selfCheck(){
+  const cases=[[{},1.5,0.5],[{a1:2},1,1],[{a1:3},0.5,1.5],[{P2:3},2.25,2.75],[{P1:0,w:0.5},1,1],[{a1:0},2,0],[{S:6,P1:3,a1:2},2,1]];
+  let ok=0,n=0;
+  for(const [o,ra,rb] of cases){n++; const c=calc({...DEF,...o}); if(Math.abs(c.RA-ra)<0.005&&Math.abs(c.RB-rb)<0.005&&Math.abs(c.RA+c.RB-c.tot)<1e-9) ok++;}
+  $('chk').innerHTML=`Self-check against ${n} worked cases in the maths spine and workbook: <b class="${ok===n?'':'bad'}">${ok}/${n} match</b>. This confirms the code matches the written formulas; an independent hand check against a textbook is still to be done.`;
+}
+function render(){const c=calc(st),g=calc(ghost);renderDraw(c,g);renderTiles(c);renderWork(c);renderChart(c,g);renderCmp(c,g);}
+function syncUI(){
+  $('a1').max=st.S; $('a2').max=st.S; if(st.a1>st.S){st.a1=st.S;} if(st.a2>st.S){st.a2=st.S;}
+  $('a1').value=st.a1; $('a2').value=st.a2;
+  $('SO').textContent=fmt(st.S,2)+' m'; $('wO').textContent=fmt(st.w,2)+' kN/m'; $('P1O').textContent=fmt(st.P1,2)+' kN'; $('P2O').textContent=fmt(st.P2,2)+' kN';
+  $('a1O').textContent=fmt(st.a1,2)+' m'; $('a2O').textContent=fmt(st.a2,2)+' m';
+}
+function setAll(){for(const k of ['S','w','P1','a1','P2','a2']) $(k).value=st[k]; syncUI(); render();}
+for(const k of ['S','w','P1','a1','P2','a2']) $(k).addEventListener('input',e=>{st[k]=parseFloat(e.target.value);syncUI();render();});
+$('pin').addEventListener('click',()=>{ghost={...st};render();});
+$('reset').addEventListener('click',()=>{st={...DEF};ghost={...DEF};setAll();});
+selfCheck(); setAll();
+</script>
+
+</body>
+</html>
