@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Column Buckling Lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: controls rail beside a column drawn to a fixed metre scale and a strength-versus-slenderness chart, so length and end conditions change the picture, not just numbers. */
+:root{
+  --bg:#f4f6f8; --panel:#ffffff; --fg:#17212b; --muted:#5a6876; --line:#d5dce4;
+  --accent:#0b6e6e; --comp:#2f6fdb; --tens:#d9622b; --ghost:#8794a3; --ok:#1d7a46; --warn:#a8530a;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-head:'Space Grotesk','Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e141a; --panel:#161e26; --fg:#e6ebf0; --muted:#97a4b2; --line:#2b3641;
+    --accent:#3ec1c1; --comp:#6a9bf5; --tens:#f08a55; --ghost:#7d8b9a; --ok:#4cc486; --warn:#e8a15c; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e141a; --panel:#161e26; --fg:#e6ebf0; --muted:#97a4b2; --line:#2b3641;
+  --accent:#3ec1c1; --comp:#6a9bf5; --tens:#f08a55; --ghost:#7d8b9a; --ok:#4cc486; --warn:#e8a15c; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:14px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1120px;margin:0 auto;display:grid;gap:16px}
+header h1{font-family:var(--font-head);font-weight:600;font-size:1.6rem;margin:0 0 4px;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:72ch}
+.grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0}
+.panel h2{font-family:var(--font-head);font-weight:500;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.stack{display:grid;gap:16px;min-width:0}
+.ctl{display:grid;gap:4px;margin-bottom:12px}
+.ctl label,.ctl .lab{display:flex;justify-content:space-between;gap:8px;font-weight:500}
+.ctl output{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=range]:focus-visible,select:focus-visible,button:focus-visible,input[type=radio]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:flex;flex-wrap:wrap;gap:6px 14px}
+.seg label{display:inline-flex;gap:6px;align-items:center;font-weight:400}
+select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+button{cursor:pointer;font-weight:500}
+button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+svg{display:block;width:100%;height:auto}
+select{width:100%;max-width:100%}
+.scroll svg.wide{min-width:620px}
+.scroll{overflow-x:auto}
+svg text{fill:var(--fg);font-family:var(--font-body);font-size:12px}
+svg .m{fill:var(--muted)}
+svg .t{font-variant-numeric:tabular-nums}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0}
+.tile .k{color:var(--muted);font-size:.75rem}
+.tile .v{font-family:var(--font-head);font-weight:600;font-size:1.2rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile .u{color:var(--muted);font-size:.75rem}
+.status{margin:12px 0 0;padding:8px 10px;border-radius:6px;border:1px solid var(--line);font-weight:500}
+.status.ok{border-color:var(--ok);color:var(--ok)}
+.status.bad{border-color:var(--warn);color:var(--warn)}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:4px}
+.cmp div{border-left:3px solid var(--ghost);padding-left:8px}
+.cmp b{font-family:var(--font-head);font-size:1.15rem;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:700px){.two{grid-template-columns:minmax(0,1fr)}}
+ul.plain{margin:0;padding-left:18px;color:var(--muted)}
+ul.plain li{margin-bottom:4px}
+.chk{font-variant-numeric:tabular-nums;color:var(--muted)}
+.chk b{color:var(--ok)}
+.chk b.bad{color:var(--warn)}
+.leg{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:.8rem;margin-top:6px}
+.leg i{display:inline-block;width:18px;height:0;border-top:3px solid var(--accent);vertical-align:middle;margin-right:6px}
+.leg i.g{border-top:2px dashed var(--ghost)}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Column Buckling Lab</h1>
+    <p>Change the length, the end conditions or the shape and watch the critical load and the failure mode respond. An ideal, perfectly straight column loaded along its axis, SI units. The grey dashed marks show the pinned reference state.</p>
+  </header>
+
+  <div class="grid">
+    <div class="stack">
+      <section class="panel" aria-label="Controls">
+        <h2>Column</h2>
+        <div class="ctl"><label for="L">Length, L <output id="LO"></output></label><input id="L" type="range" min="0.5" max="6" step="0.1" value="2"></div>
+        <div class="ctl"><label for="end">End conditions</label>
+          <select id="end">
+            <option value="pp">Pinned at both ends (K = 1)</option>
+            <option value="fp">Fixed and pinned (K = 0.7)</option>
+            <option value="ff">Fixed at both ends (K = 0.5)</option>
+            <option value="fr">Fixed and free (K = 2)</option>
+          </select>
+        </div>
+        <div class="ctl"><label for="P">Applied load, P <output id="PO"></output></label><input id="P" type="range" min="0" max="250" step="1" value="40"></div>
+
+        <h2>Section</h2>
+        <div class="ctl"><span class="lab">Shape</span>
+          <div class="seg" role="radiogroup" aria-label="Section shape">
+            <label><input type="radio" name="sec" value="tube" checked> Tube</label>
+            <label><input type="radio" name="sec" value="round"> Solid round</label>
+            <label><input type="radio" name="sec" value="rect"> Rectangle</label>
+          </div>
+        </div>
+        <div id="rowsTube">
+          <div class="ctl"><label for="od">Outer diameter <output id="odO"></output></label><input id="od" type="range" min="20" max="100" step="0.1" value="48.3"></div>
+          <div class="ctl"><label for="wl">Wall thickness <output id="wlO"></output></label><input id="wl" type="range" min="1.5" max="8" step="0.1" value="3.2"></div>
+        </div>
+        <div id="rowsRound" hidden>
+          <div class="ctl"><label for="dr">Diameter <output id="drO"></output></label><input id="dr" type="range" min="10" max="100" step="0.5" value="24"></div>
+        </div>
+        <div id="rowsRect" hidden>
+          <div class="ctl"><label for="rb">Width <output id="rbO"></output></label><input id="rb" type="range" min="10" max="150" step="1" value="20"></div>
+          <div class="ctl"><label for="rh">Depth <output id="rhO"></output></label><input id="rh" type="range" min="10" max="150" step="1" value="40"></div>
+        </div>
+
+        <h2>Material</h2>
+        <div class="ctl"><label for="mat">Preset (illustrative values)</label>
+          <select id="mat">
+            <option value="steel">Steel: E 210 GPa, yield 235 MPa</option>
+            <option value="alu">Aluminium: E 70 GPa, yield 200 MPa</option>
+            <option value="timber">Timber: E 10 GPa, yield 20 MPa</option>
+            <option value="custom">Custom</option>
+          </select>
+        </div>
+        <div class="ctl"><label for="E">Stiffness, E <output id="EO"></output></label><input id="E" type="range" min="5" max="250" step="5" value="210"></div>
+        <div class="ctl"><label for="sy">Yield stress <output id="syO"></output></label><input id="sy" type="range" min="10" max="500" step="5" value="235"></div>
+
+        <div class="btns">
+          <button id="pin" class="primary" type="button">Pin as reference</button>
+          <button id="reset" type="button">Reset</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="panel" aria-label="Column drawing">
+        <h2>Column</h2>
+        <div class="scroll"><svg class="wide" id="col" viewBox="0 0 760 335" role="img" aria-label="Column drawn to scale with its first buckling shape"></svg></div>
+        <div class="leg"><span><i></i>current column</span><span><i class="g"></i>pinned reference length</span><span>Dashed curve: first buckling shape (shape only, the size of the bow is not predicted)</span></div>
+      </section>
+
+      <section class="panel" aria-label="Results" aria-live="polite">
+        <h2>Results</h2>
+        <div class="tiles" id="tiles"></div>
+        <p class="status" id="status"></p>
+      </section>
+
+      <section class="panel" aria-label="Strength against slenderness">
+        <h2>Strength against slenderness</h2>
+        <div class="scroll"><svg class="wide" id="chart" viewBox="0 0 760 250" role="img" aria-label="Critical stress against slenderness ratio"></svg></div>
+        <div class="leg"><span>Short columns crush at the yield stress. Long columns buckle on the Euler curve. The dashed part of the curve is not valid.</span></div>
+      </section>
+
+      <section class="panel" aria-label="Change compared with reference">
+        <h2>What changed since the pinned reference</h2>
+        <div class="cmp" id="cmp"></div>
+      </section>
+
+      <section class="panel" aria-label="Assumptions">
+        <h2>Assumptions and checks</h2>
+        <ul class="plain">
+          <li>Perfectly straight column, load exactly along the axis, constant section, small deflections, bending about the weaker axis.</li>
+          <li>Formulas: P<sub>cr</sub> = π²EI/(KL)², r = √(I/A), λ = KL/r, σ<sub>cr</sub> = π²E/λ², squash load P<sub>y</sub> = Aσ<sub>y</sub>, and the capacity shown is the smaller of P<sub>cr</sub> and P<sub>y</sub>. Draft v0.1, not yet reviewed by a lecturer.</li>
+          <li>Real columns fail below these figures because of bow, off-centre load and residual stress, most of all near the crossover slenderness. These are not design capacities.</li>
+          <li>The material values are illustrations. The default tube is a commonly used scaffold tube size that must be confirmed against the applicable standard. Real scaffolding must be designed and checked to that standard.</li>
+        </ul>
+        <p class="chk" id="chk"></p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const KF = {pp:1, fp:0.7, ff:0.5, fr:2};
+const MAT = {steel:[210,235], alu:[70,200], timber:[10,20]};
+const DEF = {L:2, end:'pp', P:40, sec:'tube', od:48.3, wl:3.2, dr:24, rb:20, rh:40, mat:'steel', E:210, sy:235};
+let st = {...DEF}, ghost = {...DEF};
+
+function calc(s){
+  let A, I;
+  if (s.sec==='tube'){
+    const D=s.od/1000, d=D-2*s.wl/1000;
+    A = Math.PI/4*(D*D-d*d); I = Math.PI/64*(D**4-d**4);
+  } else if (s.sec==='round'){
+    const d=s.dr/1000; A = Math.PI*d*d/4; I = Math.PI*d**4/64;
+  } else {
+    const b=s.rb/1000, h=s.rh/1000; A=b*h; I=Math.min(h*b**3/12, b*h**3/12);
+  }
+  const r = Math.sqrt(I/A), K = KF[s.end], E = s.E*1e9, sy = s.sy*1e6;
+  const KL = K*s.L;
+  const Pcr = Math.PI**2*E*I/(KL*KL);
+  const lam = KL/r, scr = Pcr/A;
+  const Py = A*sy, lamc = Math.PI*Math.sqrt(E/sy);
+  const gov = Math.min(Pcr,Py), mode = Pcr<Py ? 'buckling' : 'crushing';
+  return {s, A, I, r, K, KL, Pcr, lam, scr, Py, lamc, gov, mode, E, sy};
+}
+function fmt(n,d=0){
+  const neg = n<0; n=Math.abs(n);
+  let [i,f] = n.toFixed(d).split('.');
+  i = i.replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+  return (neg?'−':'')+i+(f?'.'+f:'');
+}
+function shape(end,u){
+  if (end==='pp') return Math.sin(Math.PI*u);
+  if (end==='ff') return (1-Math.cos(2*Math.PI*u))/2;
+  if (end==='fr') return 1-Math.cos(Math.PI*u/2);
+  return 27/4*u*u*(1-u);
+}
+function hatch(x,y,w){
+  let s=`<rect x="${x}" y="${y}" width="${w}" height="8" fill="var(--panel)" stroke="var(--fg)" stroke-width="1.5"/>`;
+  for (let i=0;i<=w;i+=8) s+=`<line x1="${x+i}" y1="${y+8}" x2="${x+i-6}" y2="${y+15}" stroke="var(--fg)"/>`;
+  return s;
+}
+function renderCol(c,g){
+  const xc=380, baseY=292, PXL=42;           // 42 px per metre, 6 m = 252 px
+  const H = c.s.L*PXL, topY = baseY-H;
+  const end = c.s.end, buckled = c.s.P >= c.gov && c.mode==='buckling', crushed = c.s.P >= c.gov && c.mode==='crushing';
+  let s = `<line x1="40" y1="${baseY}" x2="720" y2="${baseY}" stroke="var(--line)"/>`;
+  // ruler on the left
+  for (let m=0;m<=6;m++){
+    const y=baseY-m*PXL; s+=`<line x1="40" y1="${y}" x2="48" y2="${y}" stroke="var(--line)"/><text class="m t" x="54" y="${y+4}">${m}${m===6?' m':''}</text>`;
+  }
+  s+=`<line x1="40" y1="${baseY}" x2="40" y2="${baseY-6*PXL}" stroke="var(--line)"/>`;
+  // reference length
+  const gx = xc+150, gH = g.s.L*PXL;
+  s += `<line x1="${gx}" y1="${baseY}" x2="${gx}" y2="${baseY-gH}" stroke="var(--ghost)" stroke-width="2" stroke-dasharray="5 4"/><line x1="${gx-8}" y1="${baseY-gH}" x2="${gx+8}" y2="${baseY-gH}" stroke="var(--ghost)"/>`;
+  s += `<text class="m t" x="${gx+12}" y="${baseY-gH+4}">reference L = ${fmt(g.s.L,1)} m</text>`;
+  // supports
+  if (end==='pp'||end==='fp'){
+    if (end==='pp') s += `<polygon points="${xc},${baseY} ${xc-12},${baseY+16} ${xc+12},${baseY+16}" fill="var(--panel)" stroke="var(--fg)" stroke-width="1.5"/>`;
+    else s += hatch(xc-28,baseY,56);
+  } else s += hatch(xc-28,baseY,56);
+  if (end==='pp'||end==='fp') s += `<circle cx="${xc}" cy="${topY}" r="4" fill="var(--panel)" stroke="var(--fg)" stroke-width="1.5"/>`;
+  if (end==='ff') s += `<rect x="${xc-22}" y="${topY-8}" width="44" height="8" fill="var(--panel)" stroke="var(--fg)" stroke-width="1.5"/>`;
+  // buckling shape preview (dashed)
+  const N=60, pts=[], pts2=[]; const amp = buckled ? 18+Math.min(52,40*Math.sqrt(c.s.P/c.gov-1)) : 0;
+  for (let i=0;i<=N;i++){ const u=i/N, y=baseY-u*H; pts.push(`${(xc+30*shape(end,u)).toFixed(1)},${y.toFixed(1)}`); pts2.push(`${(xc+amp*shape(end,u)).toFixed(1)},${y.toFixed(1)}`); }
+  s += `<polyline points="${pts.join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 4" opacity="0.7"/>`;
+  const col = (buckled||crushed) ? 'var(--tens)' : 'var(--accent)';
+  s += `<polyline points="${pts2.join(' ')}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;
+  // load arrow
+  const ay = topY-(end==='ff'?8:4), ax = xc+(buckled? amp*shape(end,1):0);
+  s += `<line x1="${xc}" y1="${Math.max(6,ay-42)}" x2="${xc}" y2="${ay-6}" stroke="var(--tens)" stroke-width="2.5"/><polygon points="${xc-5},${ay-8} ${xc+5},${ay-8} ${xc},${ay}" fill="var(--tens)"/>`;
+  s += `<text class="t" x="${xc+10}" y="${Math.max(18,ay-24)}" font-weight="600">P = ${fmt(c.s.P)} kN</text>`;
+  // labels
+  s += `<text class="t" x="${xc-150}" y="${baseY-H/2}" text-anchor="end" font-weight="600">L = ${fmt(c.s.L,1)} m</text>`;
+  s += `<text class="m t" x="${xc-150}" y="${baseY-H/2+16}" text-anchor="end">effective length KL = ${fmt(c.KL,2)} m</text>`;
+  if (crushed) s += `<text class="t" x="${xc+40}" y="${baseY-H/2}" fill="var(--tens)" font-weight="600">yielding: the material crushes</text>`;
+  else if (buckled) s += `<text class="t" x="${xc+80}" y="${baseY-H/2}" fill="var(--tens)" font-weight="600">buckled: bows sideways</text>`;
+  $('col').innerHTML = s;
+}
+function renderChart(c,g){
+  const left=60, right=730, top=24, bottom=206;
+  const lamMax = Math.max(300, Math.ceil(Math.max(c.lam,g.lam)/50)*50+50);
+  const sMax = Math.max(c.sy,g.sy)*1.3;
+  const X = l => left+(right-left)*l/lamMax, Y = v => bottom-(bottom-top)*Math.min(v,sMax)/sMax;
+  let s = `<line x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}" stroke="var(--fg)"/><line x1="${left}" y1="${top}" x2="${left}" y2="${bottom}" stroke="var(--fg)"/>`;
+  for (let l=0;l<=lamMax;l+=50) s+=`<line x1="${X(l)}" y1="${bottom}" x2="${X(l)}" y2="${bottom+5}" stroke="var(--fg)"/><text class="m t" x="${X(l)}" y="${bottom+18}" text-anchor="middle">${l}</text>`;
+  const step = niceStep(sMax/1e6);
+  for (let v=0; v<=sMax/1e6; v+=step) s+=`<line x1="${left-5}" y1="${Y(v*1e6)}" x2="${left}" y2="${Y(v*1e6)}" stroke="var(--fg)"/><text class="m t" x="${left-8}" y="${Y(v*1e6)+4}" text-anchor="end">${v}</text><line x1="${left}" y1="${Y(v*1e6)}" x2="${right}" y2="${Y(v*1e6)}" stroke="var(--line)" stroke-width="0.5"/>`;
+  s += `<text class="m" x="${(left+right)/2}" y="${bottom+38}" text-anchor="middle">slenderness ratio λ = KL/r</text>`;
+  s += `<text class="m" x="4" y="11">stress (MPa)</text>`;
+  const curve = (cc,dash,col,w) => {
+    // Euler curve
+    const l0 = Math.PI*Math.sqrt(cc.E/(sMax)); const a=[],b=[];
+    for (let l=Math.max(l0,1); l<=lamMax; l+=2){ const v=Math.PI**2*cc.E/(l*l); (l<cc.lamc?a:b).push(`${X(l).toFixed(1)},${Y(v).toFixed(1)}`); }
+    let o='';
+    if (a.length>1) o+=`<polyline points="${a.join(' ')}" fill="none" stroke="${col}" stroke-width="1.5" stroke-dasharray="3 4" opacity="0.6"/>`;
+    o+=`<line x1="${X(0)}" y1="${Y(cc.sy)}" x2="${X(cc.lamc)}" y2="${Y(cc.sy)}" stroke="${col}" stroke-width="${w}" ${dash?'stroke-dasharray="5 4"':''}/>`;
+    if (b.length>1) o+=`<polyline points="${b.join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" ${dash?'stroke-dasharray="5 4"':''}/>`;
+    return o;
+  };
+  s += curve(g,true,'var(--ghost)',2) + curve(c,false,'var(--accent)',3);
+  s += `<text class="m t" x="${X(c.lamc)+6}" y="${Y(c.sy)-8}">crossover λ = ${fmt(c.lamc,1)}</text>`;
+  // points
+  const pt = (cc,col,lab,dy) => `<circle cx="${X(cc.lam)}" cy="${Y(Math.min(cc.scr,cc.sy))}" r="6" fill="${col}" stroke="var(--panel)" stroke-width="2"/>`;
+  s += pt(g,'var(--ghost)') + pt(c,'var(--tens)');
+  const cx = X(c.lam), cy = Y(Math.min(c.scr,c.sy));
+  s += `<text class="t" x="${Math.min(cx+10,right-150)}" y="${cy-12}" font-weight="600">λ = ${fmt(c.lam,1)}, ${fmt(Math.min(c.scr,c.sy)/1e6,1)} MPa</text>`;
+  $('chart').innerHTML = s;
+}
+function niceStep(max){ const raw=max/5, p=Math.pow(10,Math.floor(Math.log10(raw))), f=raw/p; return (f<1.5?1:f<3.5?2:f<7.5?5:10)*p; }
+function tile(k,v,u){ return `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="u">${u}</div></div>`; }
+function renderTiles(c){
+  const dig = x => x>=100 ? 0 : 1;
+  $('tiles').innerHTML =
+    tile('Euler critical load', fmt(c.Pcr/1e3,dig(c.Pcr/1e3)), 'kN, buckling') +
+    tile('Squash load', fmt(c.Py/1e3,dig(c.Py/1e3)), 'kN, yielding') +
+    tile('Governing load', fmt(c.gov/1e3,dig(c.gov/1e3)), `kN, ${c.mode}`) +
+    tile('Slenderness λ', fmt(c.lam,1), `crossover at ${fmt(c.lamc,1)}`) +
+    tile('Critical stress', fmt(c.scr/1e6,1), 'MPa, Euler') +
+    tile('Radius of gyration r', fmt(c.r*1e3,2), 'mm');
+  const el = $('status'), ratio = c.s.P*1e3/c.gov;
+  if (ratio < 1){ el.className='status ok'; el.textContent = `The applied load is ${fmt(ratio*100)}% of the governing load. In this ideal model the column holds.`; }
+  else { el.className='status bad'; el.textContent = c.mode==='buckling' ? `The applied load is ${fmt(ratio*100)}% of the Euler load. The column buckles: it suddenly bows sideways.` : `The applied load is ${fmt(ratio*100)}% of the squash load. The material yields and the column crushes.`; }
+}
+function ratio(a,b){ return b===0 ? '–' : '× '+fmt(a/b, a/b>=100?0:2); }
+function renderCmp(c,g){
+  const items = [['Length', c.s.L, g.s.L], ['Effective length', c.KL, g.KL], ['Slenderness', c.lam, g.lam], ['Euler load', c.Pcr, g.Pcr], ['Governing load', c.gov, g.gov]];
+  $('cmp').innerHTML = items.map(([k,a,b]) => `<div><span style="color:var(--muted)">${k}</span><br><b>${ratio(a,b)}</b></div>`).join('');
+}
+function selfCheck(){
+  const tube = {...DEF, sec:'tube', od:48.3, wl:3.2, mat:'steel', E:210, sy:235, P:0};
+  const cases = [
+    [{L:1,end:'pp'}, 240.13, 106.55],
+    [{L:2,end:'pp'}, 60.03, 60.03],
+    [{L:3,end:'pp'}, 26.68, 26.68],
+    [{L:4,end:'pp'}, 15.01, 15.01],
+    [{L:3,end:'fp'}, 54.45, 54.45],
+    [{L:3,end:'ff'}, 106.72, 106.55],
+    [{L:3,end:'fr'}, 6.67, 6.67],
+    [{sec:'rect',rb:20,rh:40,L:1.5,end:'pp'}, 24.56, 24.56],
+    [{sec:'round',dr:24,L:2,end:'pp'}, 8.44, 8.44]
+  ];
+  let ok=0;
+  for (const [o,pc,gv] of cases){
+    const r = calc({...tube,...o});
+    if (Math.abs(r.Pcr/1e3-pc)<0.005*pc && Math.abs(r.gov/1e3-gv)<0.005*gv) ok++;
+  }
+  $('chk').innerHTML = `Self-check against ${cases.length} worked cases in the maths spine: <b class="${ok===cases.length?'':'bad'}">${ok}/${cases.length} match</b>. This confirms the code matches the written formulas; an independent hand check against a textbook is still to be done.`;
+}
+function render(){ const c=calc(st), g=calc(ghost); renderCol(c,g); renderChart(c,g); renderTiles(c); renderCmp(c,g); }
+function syncUI(){
+  $('LO').textContent = fmt(st.L,1)+' m'; $('PO').textContent = fmt(st.P)+' kN';
+  $('odO').textContent = fmt(st.od,1)+' mm'; $('wlO').textContent = fmt(st.wl,1)+' mm'; $('drO').textContent = fmt(st.dr,1)+' mm';
+  $('rbO').textContent = st.rb+' mm'; $('rhO').textContent = st.rh+' mm';
+  $('EO').textContent = st.E+' GPa'; $('syO').textContent = st.sy+' MPa';
+  $('rowsTube').hidden = st.sec!=='tube'; $('rowsRound').hidden = st.sec!=='round'; $('rowsRect').hidden = st.sec!=='rect';
+}
+function clampWall(){ const mx = Math.floor((st.od/2-0.5)*10)/10; $('wl').max = Math.min(8,mx); if (st.wl>mx) st.wl=mx; $('wl').value=st.wl; }
+function setAll(){
+  for (const [id,k] of [['L','L'],['P','P'],['od','od'],['wl','wl'],['dr','dr'],['rb','rb'],['rh','rh'],['E','E'],['sy','sy']]) $(id).value = st[k];
+  $('end').value=st.end; $('mat').value=st.mat;
+  document.querySelectorAll('input[name=sec]').forEach(r=>r.checked=r.value===st.sec);
+  clampWall(); syncUI(); render();
+}
+for (const [id,k] of [['L','L'],['P','P'],['od','od'],['wl','wl'],['dr','dr'],['rb','rb'],['rh','rh']]){
+  $(id).addEventListener('input', e => { st[k]=parseFloat(e.target.value); if (k==='od') clampWall(); syncUI(); render(); });
+}
+for (const [id,k] of [['E','E'],['sy','sy']]){
+  $(id).addEventListener('input', e => { st[k]=parseFloat(e.target.value); st.mat='custom'; $('mat').value='custom'; syncUI(); render(); });
+}
+$('end').addEventListener('change', e => { st.end=e.target.value; render(); });
+$('mat').addEventListener('change', e => {
+  st.mat=e.target.value;
+  if (MAT[st.mat]){ st.E=MAT[st.mat][0]; st.sy=MAT[st.mat][1]; $('E').value=st.E; $('sy').value=st.sy; }
+  syncUI(); render();
+});
+document.querySelectorAll('input[name=sec]').forEach(r=>r.addEventListener('change',e=>{ st.sec=e.target.value; syncUI(); render(); }));
+$('pin').addEventListener('click',()=>{ ghost={...st}; render(); });
+$('reset').addEventListener('click',()=>{ st={...DEF}; ghost={...DEF}; setAll(); });
+selfCheck(); setAll();
+</script>
+</body>
+</html>
