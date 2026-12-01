@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Axial Stress Lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* One bar pulled or pushed. The dashed outline is the bar before loading, so the stretch is visible; the drawn stretch is exaggerated and labelled. */
+:root{
+  --bg:#f4f6f8; --panel:#ffffff; --fg:#17212b; --muted:#5a6876; --line:#d5dce4;
+  --accent:#0b6e6e; --comp:#d1342b; --tens:#2f6fdb; --ghost:#8794a3; --ok:#1d7a46; --beam:#c9d2dc;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-head:'Space Grotesk','Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e141a; --panel:#161e26; --fg:#e6ebf0; --muted:#97a4b2; --line:#2b3641;
+    --accent:#3ec1c1; --comp:#ff6b5e; --tens:#6a9bf5; --ghost:#7d8b9a; --ok:#4cc486; --beam:#34414d; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e141a; --panel:#161e26; --fg:#e6ebf0; --muted:#97a4b2; --line:#2b3641;
+  --accent:#3ec1c1; --comp:#ff6b5e; --tens:#6a9bf5; --ghost:#7d8b9a; --ok:#4cc486; --beam:#34414d; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:14px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1120px;margin:0 auto;display:grid;gap:16px}
+header h1{font-family:var(--font-head);font-weight:600;font-size:1.6rem;margin:0 0 4px;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:72ch}
+.grid{display:grid;grid-template-columns:minmax(0,310px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0}
+.panel h2{font-family:var(--font-head);font-weight:500;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.stack{display:grid;gap:16px;min-width:0}
+.ctl{display:grid;gap:4px;margin-bottom:12px}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-weight:500}
+.ctl output{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer;font-weight:500}
+button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+svg{display:block;width:100%;height:auto}
+.scroll{overflow-x:auto}
+.scroll svg.wide{min-width:620px}
+svg text{fill:var(--fg);font-family:var(--font-body);font-size:12px}
+svg .m{fill:var(--muted)}
+svg .t{font-variant-numeric:tabular-nums}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0}
+.tile .k{color:var(--muted);font-size:.75rem}
+.tile .v{font-family:var(--font-head);font-weight:600;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.tile .u{color:var(--muted);font-size:.75rem}
+.status{margin:12px 0 0;padding:8px 10px;border-radius:6px;border:1px solid var(--ok);color:var(--ok);font-weight:500}
+.work{margin:0;padding-left:18px;font-variant-numeric:tabular-nums}
+.work li{margin-bottom:6px}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.cmp div{border-left:3px solid var(--ghost);padding-left:8px}
+.cmp b{font-family:var(--font-head);font-size:1.15rem;font-variant-numeric:tabular-nums}
+ul.plain{margin:0;padding-left:18px;color:var(--muted)}
+ul.plain li{margin-bottom:4px}
+.chk{font-variant-numeric:tabular-nums;color:var(--muted)}
+.chk b{color:var(--ok)}
+.chk b.bad{color:#d9822b}
+.leg{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:.8rem;margin-top:6px}
+.leg i{display:inline-block;width:18px;height:0;border-top:4px solid var(--accent);vertical-align:middle;margin-right:6px}
+.leg i.l{border-top-color:var(--comp)}.leg i.t{border-top-color:var(--tens)}
+.leg i.g{border-top:2px dashed var(--ghost)}
+</style><style>.seg{display:flex;flex-wrap:wrap;gap:6px 14px}.seg label{display:inline-flex;gap:6px;align-items:center;font-weight:400}select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;width:100%;max-width:100%}.status.bad{border-color:#d9822b;color:#d9822b}.ctl .lab{display:flex;justify-content:space-between;font-weight:500}</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Axial Stress Lab</h1>
+    <p>One round bar, pulled or pushed along its length. See the stress inside it, how much it stretches or shortens, and how that depends on its diameter, length and material. The dashed outline is the bar before loading. SI units, loads in kN, lengths in m, stress in MPa.</p>
+  </header>
+  <div class="grid">
+    <div class="stack">
+      <section class="panel" aria-label="Load">
+        <h2>Load</h2>
+        <div class="ctl"><label for="P">Load along the bar, P <output id="PO"></output></label><input id="P" type="range" min="0" max="200" step="1" value="50"></div>
+        <div class="ctl"><span class="lab">Direction</span>
+          <div class="seg" role="radiogroup" aria-label="Direction">
+            <label><input type="radio" name="dir" value="tens" checked> Pulled (tension)</label>
+            <label><input type="radio" name="dir" value="comp"> Pushed (compression)</label>
+          </div>
+        </div>
+        <div class="btns">
+          <button id="pin" class="primary" type="button">Pin as reference</button>
+          <button id="reset" type="button">Reset</button>
+        </div>
+      </section>
+      <section class="panel" aria-label="Bar">
+        <h2>Bar</h2>
+        <div class="ctl"><label for="m">Material</label><select id="m"></select></div>
+        <div class="ctl"><label for="d">Diameter, d <output id="dO"></output></label><input id="d" type="range" min="5" max="100" step="1" value="20"></div>
+        <div class="ctl"><label for="L">Length, L <output id="LO"></output></label><input id="L" type="range" min="0.5" max="6" step="0.1" value="2"></div>
+      </section>
+    </div>
+    <div class="stack">
+      <section class="panel" aria-label="Drawing">
+        <h2>The bar under load</h2>
+        <div class="scroll"><svg class="wide" id="dr" viewBox="0 0 760 250" role="img" aria-label="A bar fixed to a wall at the left, pulled or pushed at the right, with its stretch exaggerated"></svg></div>
+        <div class="leg"><span><i class="t"></i>tension (stretches)</span><span><i class="l"></i>compression (shortens)</span><span><i class="g"></i>bar before loading</span><span>The change in length is drawn much larger than it really is.</span></div>
+      </section>
+      <section class="panel" aria-label="Results" aria-live="polite">
+        <h2>Results</h2>
+        <div class="tiles" id="tiles"></div>
+        <p class="status" id="status"></p>
+      </section>
+      <section class="panel" aria-label="Chart">
+        <h2>Stress against strain for this material</h2>
+        <div class="scroll"><svg class="wide" id="c1" viewBox="0 0 760 250" role="img" aria-label="Straight-line stress against strain graph with the current point marked"></svg></div>
+        <div class="leg"><span>Steeper line means stiffer material. The dot is where this bar is. The dashed line marks the illustrative yield stress, if the material has one here.</span></div>
+      </section>
+      <section class="panel" aria-label="Change compared with reference">
+        <h2>What changed since the pinned reference</h2>
+        <div class="cmp" id="cmp"></div>
+      </section>
+      <section class="panel" aria-label="Assumptions">
+        <h2>Assumptions and checks</h2>
+        <ul class="plain">
+          <li>A straight, uniform round bar loaded exactly along its axis, with stress spread evenly over the cross-section. Stress σ = P ÷ A, strain ε = σ ÷ E, change in length δ = ε × L. The bar is linear-elastic and the movement is small. Draft v0.1, not yet reviewed by a lecturer.</li>
+          <li>Material values are illustrations, not design values: steel E = 210 GPa and yield 235 MPa, aluminium E = 70 GPa and yield 150 MPa, timber along the grain E = 10 GPa with no yield value given because real timber varies widely.</li>
+          <li>Compression uses the same stress formula, but a long thin bar can buckle first. The lab checks this using the Euler load for a bar pinned at both ends from Module 4.</li>
+          <li>Real bars have holes, notches and joints where the stress is higher than the average shown here. This is a learning aid. Real structures must be designed and checked to the applicable standards.</li>
+        </ul>
+        <p class="chk" id="chk"></p>
+      </section>
+    </div>
+  </div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const MAT = {steel:{n:'Steel',E:210,fy:235}, alu:{n:'Aluminium',E:70,fy:150}, timber:{n:'Timber (along the grain)',E:10,fy:null}};
+const DEF = {P:50, comp:false, m:'steel', d:20, L:2};
+let st={...DEF}, ghost={...DEF};
+function fmt(n,d=0){const neg=n<0&&Math.abs(n)>=Math.pow(10,-d)/2;let [i,f]=Math.abs(n).toFixed(d).split('.');i=i.replace(/\B(?=(\d{3})+(?!\d))/g,'\u2009');return (neg?'\u2212':'')+i+(f?'.'+f:'');}
+function calc(s){
+  const mt=MAT[s.m], E=mt.E*1e9, A=Math.PI*s.d*s.d/4*1e-6, sg=s.comp?-1:1;
+  const sigma=sg*s.P*1e3/A/1e6, eps=sigma*1e6/E, delta=eps*s.L*1e3;
+  const I=Math.PI*Math.pow(s.d*1e-3,4)/64, Pcr=Math.PI**2*E*I/(s.L*s.L)/1e3;
+  return {s,mt,A:A*1e6,sigma,eps,delta,k:E*A/s.L/1e6,Pcr,
+    pctY: mt.fy?Math.abs(sigma)/mt.fy*100:null, buckles: s.comp&&s.P>Pcr};
+}
+function arrow(x,y,dir,col,w){const x2=x+dir*46;return `<line x1="${x}" y1="${y}" x2="${x2-dir*8}" y2="${y}" stroke="${col}" stroke-width="${w}"/><polygon points="${x2},${y} ${x2-dir*10},${y-5} ${x2-dir*10},${y+5}" fill="${col}"/>`;}
+const SCL=70, XW=70, YC=125, EXAG=200;
+function renderDraw(c,g){
+  const s=c.s, h=d=>6+54*Math.sqrt(d/100);
+  const L0=s.L*SCL, hh=h(s.d), gh=h(g.s.d), gL0=g.s.L*SCL;
+  // stretch in px: delta mm -> m -> px, times exaggeration
+  const stretch=Math.max(-70,Math.min(70,c.delta/1000*SCL*EXAG));
+  const X0=XW, col=s.comp?'var(--comp)':'var(--tens)';
+  let o=`<rect x="20" y="40" width="${X0-20}" height="170" fill="var(--block, var(--beam))" stroke="var(--fg)"/>`;
+  for(let y=48;y<205;y+=14) o+=`<line x1="20" y1="${y+10}" x2="${X0-20}" y2="${y}" stroke="var(--muted)" stroke-width="1"/>`;
+  o+=`<rect x="${X0}" y="${YC-gh/2}" width="${gL0}" height="${gh}" fill="none" stroke="var(--ghost)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  o+=`<rect x="${X0}" y="${YC-hh/2}" width="${L0+stretch}" height="${hh}" fill="${col}" opacity="0.85"/>`;
+  const xe=X0+L0+stretch;
+  o+=`<rect x="${xe}" y="${YC-hh/2-8}" width="8" height="${hh+16}" fill="var(--fg)"/>`;
+  if(s.P>0){ if(s.comp) o+=arrow(xe+80,YC,-1,'var(--fg)',3); else o+=arrow(xe+12,YC,1,'var(--fg)',3);
+    o+=`<text class="t" x="${xe+(s.comp?18:20)}" y="${YC-34}" font-weight="600">P = ${fmt(s.P,0)} kN ${s.comp?'pushing':'pulling'}</text>`; }
+  // dimension
+  const dimY=YC+hh/2+34;
+  o+=`<line x1="${X0}" y1="${dimY}" x2="${X0+L0}" y2="${dimY}" stroke="var(--muted)"/><line x1="${X0}" y1="${dimY-4}" x2="${X0}" y2="${dimY+4}" stroke="var(--muted)"/><line x1="${X0+L0}" y1="${dimY-4}" x2="${X0+L0}" y2="${dimY+4}" stroke="var(--muted)"/>`;
+  o+=`<text class="m t" x="${X0+4}" y="${dimY+16}">L = ${fmt(s.L,1)} m, diameter ${fmt(s.d)} mm</text>`;
+  // callout
+  o+=`<text class="t" x="480" y="40" font-weight="600" fill="${col}">${c.delta>=0?'stretches':'shortens'} by ${fmt(Math.abs(c.delta),3)} mm</text>`;
+  o+=`<text class="m" x="480" y="58" font-size="11">drawn ${EXAG} times too big so you can see it</text>`;
+  o+=`<text class="t" x="480" y="90">stress = ${fmt(Math.abs(c.sigma),1)} MPa</text><text class="m" x="480" y="106" font-size="11">${s.comp?'compression':'tension'}: force ÷ area = ${fmt(s.P,0)} kN ÷ ${fmt(c.A,0)} mm²</text>`;
+  $('dr').innerHTML=o;
+}
+function niceMax(v){const p=Math.pow(10,Math.floor(Math.log10(v))),f=v/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p;}
+function renderChart(c,g){
+  const left=60,right=730,top=22,bottom=206, mt=c.mt;
+  const ymax=niceMax(Math.max(Math.abs(c.sigma)*1.3,(mt.fy||0)*1.3,Math.abs(calc(g.s).sigma)*1.1,20));
+  const xmax=ymax/(mt.E*1e3)*100; // percent strain
+  const X=v=>left+(right-left)*v/xmax, Y=v=>bottom-(bottom-top)*v/ymax;
+  let o=`<line x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}" stroke="var(--fg)"/><line x1="${left}" y1="${top}" x2="${left}" y2="${bottom}" stroke="var(--fg)"/>`;
+  for(let i=0;i<=4;i++){const v=ymax/4*i;o+=`<line x1="${left}" y1="${Y(v)}" x2="${right}" y2="${Y(v)}" stroke="var(--line)" stroke-width="0.5"/><text class="m t" x="${left-8}" y="${Y(v)+4}" text-anchor="end">${fmt(v,v%1?1:0)}</text>`;
+    const xv=xmax/4*i;o+=`<text class="m t" x="${X(xv)}" y="${bottom+18}" text-anchor="middle">${fmt(xv,xmax<0.1?3:2)}</text>`;}
+  o+=`<text class="m" x="${(left+right)/2}" y="${bottom+38}" text-anchor="middle">strain (per cent, = change in length ÷ original length × 100)</text><text class="m" x="4" y="12">stress (MPa)</text>`;
+  o+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(xmax)}" y2="${Y(ymax)}" stroke="var(--accent)" stroke-width="3"/>`;
+  o+=`<text class="m" x="${left+12}" y="${top+14}">slope = E = ${mt.E} GPa</text>`;
+  if(mt.fy&&mt.fy<ymax) o+=`<line x1="${left}" y1="${Y(mt.fy)}" x2="${right}" y2="${Y(mt.fy)}" stroke="var(--comp)" stroke-width="1.5" stroke-dasharray="6 4"/><text class="t" x="${right-4}" y="${Y(mt.fy)-6}" text-anchor="end" fill="var(--comp)" font-weight="600">yield, about ${mt.fy} MPa (illustrative): beyond this the straight line no longer holds</text>`;
+  const gc=calc(g.s); if(g.s.m===c.s.m) o+=`<circle cx="${X(Math.abs(gc.eps)*100)}" cy="${Y(Math.abs(gc.sigma))}" r="6" fill="var(--ghost)" stroke="var(--panel)" stroke-width="2"/>`;
+  o+=`<circle cx="${X(Math.abs(c.eps)*100)}" cy="${Y(Math.abs(c.sigma))}" r="6" fill="${c.s.comp?'var(--comp)':'var(--tens)'}" stroke="var(--panel)" stroke-width="2"/>`;
+  $('c1').innerHTML=o;
+}
+function renderTiles(c){
+  const t=(k,v,u)=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="u">${u}</div></div>`;
+  $('tiles').innerHTML=t('Area',fmt(c.A,0),'mm², from the diameter')+t('Stress',fmt(Math.abs(c.sigma),1),'MPa, '+(c.s.comp?'compression':'tension'))+t('Strain',fmt(Math.abs(c.eps)*100,4),'per cent')+t('Change in length',(c.delta>=0?'+':'\u2212')+fmt(Math.abs(c.delta),3),'mm, '+(c.delta>=0?'longer':'shorter'))+t('Stiffness, E×A÷L',fmt(c.k,1),'MN/m (used in Module 6)')+t('Share of yield',c.pctY==null?'\u2013':fmt(c.pctY,0)+'%',c.pctY==null?'no yield value for this material':'of the illustrative yield stress');
+  const el=$('status'); let msg='',bad=false;
+  if(c.s.P===0) msg='No load, so no stress and no change in length.';
+  else if(c.buckles){bad=true;msg=`Pushed with ${fmt(c.s.P)} kN, but a bar this slender (pinned at both ends) buckles at about ${fmt(c.Pcr,2)} kN, long before the stress formula matters. See Module 4.`;}
+  else if(c.pctY!=null&&c.pctY>=100){bad=true;msg=`The stress is above the illustrative yield. The straight-line formulas here no longer apply, so the stretch shown would be too small.`;}
+  else msg=`The bar ${c.delta>=0?'stretches':'shortens'} by ${fmt(Math.abs(c.delta),3)} mm.`+(c.s.comp?` It would buckle at about ${fmt(c.Pcr,1)} kN, so it is fine in this ideal model.`:'');
+  el.textContent=msg; el.className='status'+(bad?' bad':'');
+}
+function ratio(a,b){return Math.abs(b)<1e-12?'\u2013':'\u00d7 '+fmt(a/b,Math.abs(a/b)>=100?0:2);}
+function renderCmp(c,g){const it=[['Area',c.A,g.A],['Stress',Math.abs(c.sigma),Math.abs(g.sigma)],['Strain',Math.abs(c.eps),Math.abs(g.eps)],['Change in length',Math.abs(c.delta),Math.abs(g.delta)]];
+  $('cmp').innerHTML=it.map(([k,a,b])=>`<div><span style="color:var(--muted)">${k}</span><br><b>${ratio(a,b)}</b></div>`).join('');}
+function selfCheck(){
+  const cases=[[{},314.16,159.15,1.5158],[{d:40},1256.64,39.79,0.3789],[{L:4},314.16,159.15,3.0315],[{m:'alu'},314.16,159.15,4.5473],[{P:100},314.16,318.31,3.0315],[{m:'timber',d:100},7853.98,6.37,1.2732]];
+  let ok=0,n=0;
+  for(const [o,A,sg,dl] of cases){n++;const c=calc({...DEF,...o});const g=(x,y)=>Math.abs(x-y)<0.002*Math.abs(y)+0.0006;if(g(c.A,A)&&g(c.sigma,sg)&&g(c.delta,dl))ok++;}
+  n++;const k=calc({...DEF,comp:true});if(k.sigma<0&&k.delta<0&&Math.abs(Math.abs(k.sigma)-159.15)<0.1&&Math.abs(k.Pcr-4.07)<0.01&&k.buckles)ok++;
+  $('chk').innerHTML=`Self-check against ${n} worked cases in the maths spine and workbook, including compression and the buckling check: <b class="${ok===n?'':'bad'}">${ok}/${n} match</b>. This confirms the code matches the written formulas; an independent hand check against a textbook is still to be done.`;
+}
+function render(){const c=calc(st),g=calc(ghost);renderDraw(c,g);renderTiles(c);renderChart(c,ghost&&g?{...c,s:c.s}:c,{s:ghost});renderCmp(c,g);}
+function syncUI(){$('PO').textContent=fmt(st.P)+' kN';$('dO').textContent=fmt(st.d)+' mm';$('LO').textContent=fmt(st.L,1)+' m';}
+function setAll(){$('P').value=st.P;$('d').value=st.d;$('L').value=st.L;$('m').value=st.m;document.querySelectorAll('input[name=dir]').forEach(r=>r.checked=(r.value==='comp')===st.comp);syncUI();render();}
+$('m').innerHTML=Object.entries(MAT).map(([k,m])=>`<option value="${k}">${m.n}, E = ${m.E} GPa</option>`).join('');
+for(const k of ['P','d','L']) $(k).addEventListener('input',e=>{st[k]=parseFloat(e.target.value);syncUI();render();});
+$('m').addEventListener('change',e=>{st.m=e.target.value;render();});
+document.querySelectorAll('input[name=dir]').forEach(r=>r.addEventListener('change',e=>{st.comp=e.target.value==='comp';render();}));
+$('pin').addEventListener('click',()=>{ghost={...st};render();});
+$('reset').addEventListener('click',()=>{st={...DEF};ghost={...DEF};setAll();});
+selfCheck();setAll();
+</script>
+
+</body>
+</html>
