@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beam Bending Lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: a controls rail beside stacked diagrams that share one metre scale, so a longer span is visibly longer. */
+:root{
+  --bg:#f4f6f8; --panel:#ffffff; --fg:#17212b; --muted:#5a6876; --line:#d5dce4;
+  --accent:#0b6e6e; --comp:#2f6fdb; --tens:#d9622b; --ghost:#8794a3; --ok:#1d7a46; --warn:#a8530a;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-head:'Space Grotesk','Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e141a; --panel:#161e26; --fg:#e6ebf0; --muted:#97a4b2; --line:#2b3641;
+    --accent:#3ec1c1; --comp:#6a9bf5; --tens:#f08a55; --ghost:#7d8b9a; --ok:#4cc486; --warn:#e8a15c; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e141a; --panel:#161e26; --fg:#e6ebf0; --muted:#97a4b2; --line:#2b3641;
+  --accent:#3ec1c1; --comp:#6a9bf5; --tens:#f08a55; --ghost:#7d8b9a; --ok:#4cc486; --warn:#e8a15c; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:14px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1120px;margin:0 auto;display:grid;gap:16px}
+header h1{font-family:var(--font-head);font-weight:600;font-size:1.6rem;margin:0 0 4px;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:70ch}
+.grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0}
+.panel h2{font-family:var(--font-head);font-weight:500;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.stack{display:grid;gap:16px;min-width:0}
+.ctl{display:grid;gap:4px;margin-bottom:12px}
+.ctl label,.ctl .lab{display:flex;justify-content:space-between;gap:8px;font-weight:500}
+.ctl output{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=range]:focus-visible,select:focus-visible,button:focus-visible,input[type=radio]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:flex;flex-wrap:wrap;gap:6px 14px}
+.seg label{display:inline-flex;gap:6px;align-items:center;font-weight:400}
+select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+button{cursor:pointer;font-weight:500}
+button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+svg{display:block;width:100%;height:auto}
+select{width:100%;max-width:100%}
+.scroll svg.wide{min-width:620px}
+.scroll{overflow-x:auto}
+svg text{fill:var(--fg);font-family:var(--font-body);font-size:12px}
+svg .m{fill:var(--muted)}
+svg .t{font-variant-numeric:tabular-nums}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0}
+.tile .k{color:var(--muted);font-size:.75rem}
+.tile .v{font-family:var(--font-head);font-weight:600;font-size:1.2rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile .u{color:var(--muted);font-size:.75rem}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:4px}
+.cmp div{border-left:3px solid var(--ghost);padding-left:8px}
+.cmp b{font-family:var(--font-head);font-size:1.15rem;font-variant-numeric:tabular-nums}
+.flag{margin:10px 0 0;color:var(--warn);font-weight:500}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:700px){.two{grid-template-columns:minmax(0,1fr)}}
+ul.plain{margin:0;padding-left:18px;color:var(--muted)}
+ul.plain li{margin-bottom:4px}
+.chk{font-variant-numeric:tabular-nums;color:var(--muted)}
+.chk b{color:var(--ok)}
+.chk b.bad{color:var(--warn)}
+.leg{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:.8rem;margin-top:6px}
+.leg i{display:inline-block;width:18px;height:0;border-top:3px solid var(--accent);vertical-align:middle;margin-right:6px}
+.leg i.g{border-top:2px dashed var(--ghost)}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Beam Bending Lab</h1>
+    <p>Change one thing at a time and watch the forces, moments and stresses respond. A simply supported plank, SI units, sagging moment positive. The dashed grey outline is the pinned reference state.</p>
+  </header>
+
+  <div class="grid">
+    <div class="stack">
+      <section class="panel" aria-label="Controls">
+        <h2>Load</h2>
+        <div class="ctl"><span class="lab">Load type</span>
+          <div class="seg" role="radiogroup" aria-label="Load type">
+            <label><input type="radio" name="mode" value="udl" checked> Uniform load</label>
+            <label><input type="radio" name="mode" value="point"> Point load at midspan</label>
+          </div>
+        </div>
+        <div class="ctl" id="holdRow"><span class="lab">When the span changes, keep</span>
+          <div class="seg" role="radiogroup" aria-label="What to hold constant">
+            <label><input type="radio" name="hold" value="w" checked> load per metre w</label>
+            <label><input type="radio" name="hold" value="W"> total load W</label>
+          </div>
+        </div>
+        <div class="ctl" id="rowW"><label for="w">Load per metre, w <output id="wO"></output></label><input id="w" type="range" min="0" max="2000" step="50" value="500"></div>
+        <div class="ctl" id="rowTot" hidden><label for="Wt">Total load, W <output id="WtO"></output></label><input id="Wt" type="range" min="0" max="8000" step="100" value="1000"></div>
+        <div class="ctl" id="rowP" hidden><label for="P">Point load, P <output id="PO"></output></label><input id="P" type="range" min="0" max="5000" step="100" value="1000"></div>
+        <div class="ctl"><label for="L">Span, L <output id="LO"></output></label><input id="L" type="range" min="1" max="6" step="0.25" value="2"></div>
+
+        <h2>Plank section</h2>
+        <div class="ctl"><label for="wd">Width <output id="wdO"></output></label><input id="wd" type="range" min="50" max="300" step="5" value="225"></div>
+        <div class="ctl"><label for="th">Thickness <output id="thO"></output></label><input id="th" type="range" min="19" max="100" step="1" value="38"></div>
+        <div class="ctl"><span class="lab">Orientation</span>
+          <div class="seg" role="radiogroup" aria-label="Orientation">
+            <label><input type="radio" name="orient" value="flat" checked> Flat</label>
+            <label><input type="radio" name="orient" value="edge"> On edge</label>
+          </div>
+        </div>
+        <div class="ctl"><label for="E">Stiffness, E <output id="EO"></output></label><input id="E" type="range" min="5" max="210" step="5" value="10"></div>
+        <div class="ctl"><label for="ex">Deflection exaggeration <output id="exO"></output></label><input id="ex" type="range" min="1" max="50" step="1" value="10"></div>
+
+        <div class="btns">
+          <button id="pin" class="primary" type="button">Pin as reference</button>
+          <button id="reset" type="button">Reset</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="panel" aria-label="Beam and results">
+        <h2>Beam</h2>
+        <div class="scroll"><svg class="wide" id="beam" viewBox="0 0 760 175" role="img" aria-label="Beam with load and deflected shape"></svg></div>
+        <div class="leg"><span><i></i>current beam (deflection exaggerated)</span><span><i class="g"></i>pinned reference</span></div>
+      </section>
+
+      <section class="panel" aria-label="Shear force and bending moment">
+        <h2>Shear force and bending moment</h2>
+        <div class="scroll"><svg class="wide" id="sfd" viewBox="0 0 760 125" role="img" aria-label="Shear force diagram"></svg></div>
+        <div class="scroll"><svg class="wide" id="bmd" viewBox="0 0 760 135" role="img" aria-label="Bending moment diagram"></svg></div>
+        <div class="leg"><span>Bending moment is drawn on the tension side of the beam.</span></div>
+      </section>
+
+      <div class="two">
+        <section class="panel" aria-label="Cross-section">
+          <h2>Stress across the depth</h2>
+          <div class="scroll"><svg id="sec" viewBox="0 0 300 270" role="img" aria-label="Cross-section and bending stress distribution"></svg></div>
+        </section>
+        <section class="panel" aria-label="Results" aria-live="polite">
+          <h2>Results</h2>
+          <div class="tiles" id="tiles"></div>
+          <p class="flag" id="flag" hidden></p>
+        </section>
+      </div>
+
+      <section class="panel" aria-label="Change compared with reference">
+        <h2>What changed since the pinned reference</h2>
+        <div class="cmp" id="cmp"></div>
+      </section>
+
+      <section class="panel" aria-label="Assumptions">
+        <h2>Assumptions and checks</h2>
+        <ul class="plain">
+          <li>Straight beam, simply supported, constant rectangular section, linear-elastic, small deflections. Self-weight is not included.</li>
+          <li>Formulas: M = PL/4 or wL²/8, σ = M/S with S = bh²/6, deflection PL³/(48EI) or 5wL⁴/(384EI). Draft v0.1, not yet reviewed by a lecturer.</li>
+          <li>The default E of 10 GPa is an illustration for timber, not a design value. Real scaffold design follows the applicable standards.</li>
+        </ul>
+        <p class="chk" id="chk"></p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const PX = 113, X0 = 40, LMAX = 6;
+const DEF = {mode:'udl', hold:'w', L:2, w:500, P:1000, W:1000, width:225, thick:38, orient:'flat', E:10, exag:10};
+let st = {...DEF}, ghost = {...DEF};
+
+function calc(s){
+  const L = s.L;
+  const b = s.orient === 'flat' ? s.width : s.thick;
+  const h = s.orient === 'flat' ? s.thick : s.width;
+  const bm = b/1000, hm = h/1000;
+  const I = bm*hm**3/12, S = bm*hm**2/6, EI = s.E*1e9*I;
+  let w = s.w, P = s.P, Rm, Mmax, defl;
+  if (s.mode === 'udl'){
+    if (s.hold === 'W') w = s.W/L;
+    Rm = w*L/2; Mmax = w*L*L/8; defl = 5*w*L**4/(384*EI);
+  } else {
+    Rm = P/2; Mmax = P*L/4; defl = P*L**3/(48*EI);
+  }
+  const sigma = Mmax/S/1e6;
+  return {s, L, b, h, I, S, EI, w, P, Rm, Mmax, defl, sigma};
+}
+function Mx(c,x){ return c.s.mode==='udl' ? c.w*x*(c.L-x)/2 : (x<=c.L/2 ? c.P*x/2 : c.P*(c.L-x)/2); }
+function Yx(c,x){
+  const L=c.L, EI=c.EI;
+  if (c.s.mode==='udl') return c.w*x*(L**3-2*L*x*x+x**3)/(24*EI);
+  const xx = x<=L/2 ? x : L-x;
+  return c.P*xx*(3*L*L-4*xx*xx)/(48*EI);
+}
+function shearPoly(c){
+  if (c.s.mode==='udl') return [[0,0],[0,c.Rm],[c.L,-c.Rm],[c.L,0]];
+  return [[0,0],[0,c.Rm],[c.L/2,c.Rm],[c.L/2,-c.Rm],[c.L,-c.Rm],[c.L,0]];
+}
+function fmt(n,d=0){
+  const neg = n<0; n=Math.abs(n);
+  let [i,f] = n.toFixed(d).split('.');
+  i = i.replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+  return (neg?'−':'')+i+(f?'.'+f:'');
+}
+const X = m => X0 + m*PX;
+
+function arrow(x,y1,y2,col){
+  return `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2-5}" stroke="${col}" stroke-width="2"/><polygon points="${x-4},${y2-7} ${x+4},${y2-7} ${x},${y2}" fill="${col}"/>`;
+}
+function loadGraphic(c,col,yTop){
+  let g='';
+  if (c.s.mode==='udl'){
+    const hgt = 14 + Math.min(1, c.w/2000)*30, y0 = yTop - hgt;
+    const n = Math.max(3, Math.round(c.L*4));
+    g += `<line x1="${X(0)}" y1="${y0}" x2="${X(c.L)}" y2="${y0}" stroke="${col}" stroke-width="2"/>`;
+    for (let i=0;i<=n;i++) g += arrow(X(c.L*i/n), y0, yTop, col);
+  } else {
+    g += arrow(X(c.L/2), yTop-48, yTop, col);
+  }
+  return g;
+}
+function renderBeam(c,g){
+  const yB = 82, th = 8;
+  let s = '';
+  // ruler
+  for (let m=0;m<=LMAX;m++){
+    s += `<line x1="${X(m)}" y1="150" x2="${X(m)}" y2="156" stroke="var(--line)"/><text class="m t" x="${X(m)}" y="168" text-anchor="middle">${m}</text>`;
+  }
+  s += `<line x1="${X(0)}" y1="150" x2="${X(LMAX)}" y2="150" stroke="var(--line)"/><text class="m" x="${X(LMAX)+8}" y="168">m</text>`;
+  // ghost
+  s += `<line x1="${X(0)}" y1="${yB+th/2}" x2="${X(g.L)}" y2="${yB+th/2}" stroke="var(--ghost)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  s += `<line x1="${X(g.L)}" y1="${yB-8}" x2="${X(g.L)}" y2="${yB+22}" stroke="var(--ghost)" stroke-dasharray="3 3"/>`;
+  // deflected curve
+  const pts=[]; const N=60;
+  for (let i=0;i<=N;i++){
+    const x=c.L*i/N; const d=Math.min(60, Yx(c,x)*PX*c.s.exag);
+    pts.push(`${X(x).toFixed(1)},${(yB+th/2+d).toFixed(1)}`);
+  }
+  s += `<line x1="${X(0)}" y1="${yB+th/2}" x2="${X(c.L)}" y2="${yB+th/2}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 3"/>`;
+  s += `<polyline points="${pts.join(' ')}" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  // supports
+  for (const x of [0,c.L]) s += `<polygon points="${X(x)},${yB+th/2+4} ${X(x)-9},${yB+th/2+20} ${X(x)+9},${yB+th/2+20}" fill="var(--panel)" stroke="var(--fg)" stroke-width="1.5"/>`;
+  // loads
+  s += loadGraphic(c,'var(--tens)',yB-2);
+  const lab = c.s.mode==='udl' ? `w = ${fmt(c.w)} N/m` + (c.s.hold==='W' ? `  (W = ${fmt(c.s.W)} N)` : `  (W = ${fmt(c.w*c.L)} N)`) : `P = ${fmt(c.P)} N`;
+  s += `<text class="t" x="${X(0)}" y="14" font-weight="600">${lab}</text>`;
+  // dimension
+  s += `<line x1="${X(0)}" y1="138" x2="${X(c.L)}" y2="138" stroke="var(--fg)"/><line x1="${X(0)}" y1="133" x2="${X(0)}" y2="143" stroke="var(--fg)"/><line x1="${X(c.L)}" y1="133" x2="${X(c.L)}" y2="143" stroke="var(--fg)"/>`;
+  s += `<text class="t" x="${X(c.L/2)}" y="132" text-anchor="middle" font-weight="600">L = ${fmt(c.L,2)} m</text>`;
+  // reactions
+  s += `<text class="m t" x="${X(0)}" y="120" text-anchor="start">R = ${fmt(c.Rm)} N</text><text class="m t" x="${X(c.L)}" y="120" text-anchor="end">R = ${fmt(c.Rm)} N</text>`;
+  $('beam').innerHTML = s;
+}
+function renderSFD(c,g){
+  const base=62, amp=44, vs = Math.max(c.Rm,g.Rm,1)*1.1;
+  const sc = v => base - v/vs*amp;
+  const poly = (cc,fill,stroke,dash) => {
+    const p = shearPoly(cc).map(([x,v])=>`${X(x).toFixed(1)},${sc(v).toFixed(1)}`).join(' ');
+    return `<polygon points="${p}" fill="${fill}" stroke="${stroke}" stroke-width="2" ${dash?'stroke-dasharray="5 4"':''}/>`;
+  };
+  let s = `<line x1="${X(0)}" y1="${base}" x2="${X(LMAX)}" y2="${base}" stroke="var(--line)"/>`;
+  s += poly(g,'none','var(--ghost)',true);
+  s += poly(c,'color-mix(in srgb, var(--accent) 18%, transparent)','var(--accent)',false);
+  s += `<text class="m" x="${X(LMAX)}" y="14" text-anchor="end">Shear force V (N)</text>`;
+  s += `<text class="t" x="${X(c.L)+8}" y="${sc(-c.Rm)+4}">−${fmt(c.Rm)}</text><text class="t" x="${X(0)+6}" y="${sc(c.Rm)-6}">+${fmt(c.Rm)}</text>`;
+  $('sfd').innerHTML = s;
+}
+function renderBMD(c,g){
+  const base=22, amp=92, ms = Math.max(c.Mmax,g.Mmax,1)*1.1;
+  const sc = m => base + m/ms*amp;
+  const poly = (cc,fill,stroke,dash) => {
+    const p=[`${X(0)},${base}`]; const N=60;
+    for (let i=0;i<=N;i++){ const x=cc.L*i/N; p.push(`${X(x).toFixed(1)},${sc(Mx(cc,x)).toFixed(1)}`); }
+    p.push(`${X(cc.L)},${base}`);
+    return `<polygon points="${p.join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="2" ${dash?'stroke-dasharray="5 4"':''}/>`;
+  };
+  let s = `<line x1="${X(0)}" y1="${base}" x2="${X(LMAX)}" y2="${base}" stroke="var(--line)"/>`;
+  s += poly(g,'none','var(--ghost)',true);
+  s += poly(c,'color-mix(in srgb, var(--tens) 20%, transparent)','var(--tens)',false);
+  s += `<text class="m" x="${X(LMAX)}" y="14" text-anchor="end">Bending moment M (N·m)</text>`;
+  s += `<text class="t" x="${X(c.L/2)}" y="${Math.min(sc(c.Mmax)+16,130)}" text-anchor="middle" font-weight="600">M max = ${fmt(c.Mmax)}</text>`;
+  if (Math.abs(g.Mmax-c.Mmax) > 0.5) s += `<text class="m t" x="${X(g.L/2)+6}" y="${sc(g.Mmax)+(g.Mmax<c.Mmax?-4:14)}" text-anchor="${g.L>c.L?'start':'start'}">ref ${fmt(g.Mmax)}</text>`;
+  $('bmd').innerHTML = s;
+}
+function renderSec(c){
+  const k = 150/Math.max(c.b,c.h);
+  const ww = c.b*k, hh = c.h*k, x0 = 10, cy = 125, top = cy-hh/2, bot = cy+hh/2;
+  const a = Math.min(1, c.sigma/20);
+  let s = `<defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--comp)" stop-opacity="${(0.15+0.7*a).toFixed(2)}"/><stop offset="0.5" stop-color="var(--comp)" stop-opacity="0.04"/><stop offset="0.5" stop-color="var(--tens)" stop-opacity="0.04"/><stop offset="1" stop-color="var(--tens)" stop-opacity="${(0.15+0.7*a).toFixed(2)}"/></linearGradient></defs>`;
+  s += `<rect x="${x0}" y="${top}" width="${ww}" height="${hh}" fill="url(#gr)" stroke="var(--fg)" stroke-width="1.5"/>`;
+  s += `<line x1="${x0-4}" y1="${cy}" x2="${x0+ww+4}" y2="${cy}" stroke="var(--muted)" stroke-dasharray="4 3"/>`;
+  const xn = x0+ww+62, cpx = Math.min(60, c.sigma/20*60);
+  s += `<line x1="${xn}" y1="${top-6}" x2="${xn}" y2="${bot+6}" stroke="var(--muted)"/>`;
+  s += `<polygon points="${xn},${top} ${xn-cpx},${top} ${xn},${cy}" fill="var(--comp)" fill-opacity="0.55" stroke="var(--comp)" stroke-width="1.5"/>`;
+  s += `<polygon points="${xn},${cy} ${xn+cpx},${bot} ${xn},${bot}" fill="var(--tens)" fill-opacity="0.55" stroke="var(--tens)" stroke-width="1.5"/>`;
+  s += `<text class="t" x="${xn-cpx-4}" y="${top+4}" text-anchor="end" fill="var(--comp)">C ${fmt(c.sigma,2)}</text>`;
+  s += `<text class="t" x="${xn+cpx+4}" y="${bot+4}" fill="var(--tens)">T ${fmt(c.sigma,2)}</text>`;
+  s += `<text class="m" x="${x0}" y="${Math.max(bot,top+hh)+34}" font-size="11">${fmt(c.b)} × ${fmt(c.h)} mm, depth ${fmt(c.h)} mm</text>`;
+  s += `<text class="m" x="${x0}" y="${Math.max(bot,top+hh)+50}" font-size="11">stress in MPa, scale: 20 MPa = 60 px${c.sigma>20?' (off scale)':''}</text>`;
+  s += `<text class="m" x="${x0}" y="${Math.max(bot,top+hh)+66}" font-size="11">dashed line = neutral axis (zero stress)</text>`;
+  $('sec').innerHTML = s;
+}
+function tile(k,v,u){ return `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="u">${u}</div></div>`; }
+function renderTiles(c){
+  $('tiles').innerHTML =
+    tile('Support reaction, each end', fmt(c.Rm), 'N') +
+    tile('Peak moment, midspan', fmt(c.Mmax), 'N·m') +
+    tile('Peak bending stress', fmt(c.sigma,2), 'MPa (top and bottom faces)') +
+    tile('Midspan deflection', fmt(c.defl*1000,1), `mm, about L/${fmt(c.L/c.defl)}`) +
+    tile('Section modulus S', fmt(c.S*1e9), 'mm³') +
+    tile('Second moment I', fmt(c.I*1e12), 'mm⁴');
+  const fl = $('flag');
+  if (c.defl > c.L/100){ fl.hidden=false; fl.textContent = 'Deflection is beyond L/100. Small-deflection theory is losing accuracy here and a real plank this floppy would be unusable.'; }
+  else fl.hidden = true;
+}
+function ratio(a,b){ return b===0 ? '–' : '× '+fmt(a/b, Math.abs(a/b)>=100?0:2); }
+function renderCmp(c,g){
+  const items = [['Span', c.L, g.L], ['Peak moment', c.Mmax, g.Mmax], ['Peak stress', c.sigma, g.sigma], ['Deflection', c.defl, g.defl]];
+  $('cmp').innerHTML = items.map(([k,a,b]) => `<div><span class="m" style="color:var(--muted)">${k}</span><br><b>${ratio(a,b)}</b></div>`).join('');
+}
+function selfCheck(){
+  const base = {...DEF, width:225, thick:38, orient:'flat', E:10, hold:'w'};
+  const cases = [
+    [{mode:'point',P:1000,L:2}, 500, 9.2336, 16.199],
+    [{mode:'point',P:1000,L:4}, 1000, 18.4672, 129.595],
+    [{mode:'udl',w:500,L:2}, 250, 4.6168, 10.125],
+    [{mode:'udl',w:500,L:4}, 1000, 18.4672, 161.993]
+  ];
+  let ok = 0;
+  for (const [o,M,sg,df] of cases){
+    const r = calc({...base,...o});
+    const good = Math.abs(r.Mmax-M)<0.01*M && Math.abs(r.sigma-sg)<0.001*sg && Math.abs(r.defl*1000-df)<0.001*df;
+    if (good) ok++;
+  }
+  $('chk').innerHTML = `Self-check against the 4 worked cases in the maths spine: <b class="${ok===4?'':'bad'}">${ok}/4 match</b>. This confirms the code matches the written formulas; an independent hand check against a textbook is still to be done.`;
+}
+function render(){
+  const c = calc(st), g = calc(ghost);
+  renderBeam(c,g); renderSFD(c,g); renderBMD(c,g); renderSec(c); renderTiles(c); renderCmp(c,g);
+}
+function syncUI(){
+  $('wO').textContent = fmt(st.w)+' N/m'; $('WtO').textContent = fmt(st.W)+' N'; $('PO').textContent = fmt(st.P)+' N';
+  $('LO').textContent = fmt(st.L,2)+' m'; $('wdO').textContent = st.width+' mm'; $('thO').textContent = st.thick+' mm';
+  $('EO').textContent = st.E+' GPa'; $('exO').textContent = '× '+st.exag;
+  const udl = st.mode==='udl';
+  $('holdRow').hidden = !udl;
+  $('rowW').hidden = !(udl && st.hold==='w');
+  $('rowTot').hidden = !(udl && st.hold==='W');
+  $('rowP').hidden = udl;
+}
+function setAll(){
+  $('w').value=st.w; $('Wt').value=st.W; $('P').value=st.P; $('L').value=st.L; $('wd').value=st.width; $('th').value=st.thick; $('E').value=st.E; $('ex').value=st.exag;
+  document.querySelectorAll('input[name=mode]').forEach(r=>r.checked=r.value===st.mode);
+  document.querySelectorAll('input[name=hold]').forEach(r=>r.checked=r.value===st.hold);
+  document.querySelectorAll('input[name=orient]').forEach(r=>r.checked=r.value===st.orient);
+  syncUI(); render();
+}
+function bind(id,key,num=true){
+  $(id).addEventListener('input', e => {
+    st[key] = num ? parseFloat(e.target.value) : e.target.value;
+    if (key==='w') st.W = st.w*st.L;
+    syncUI(); render();
+  });
+}
+bind('w','w'); bind('Wt','W'); bind('P','P'); bind('wd','width'); bind('th','thick'); bind('E','E'); bind('ex','exag');
+$('L').addEventListener('input', e => {
+  st.L = parseFloat(e.target.value);
+  if (st.mode==='udl' && st.hold==='w') st.W = st.w*st.L;
+  syncUI(); render();
+});
+document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',e=>{ st.mode=e.target.value; syncUI(); render(); }));
+document.querySelectorAll('input[name=orient]').forEach(r=>r.addEventListener('change',e=>{ st.orient=e.target.value; syncUI(); render(); }));
+document.querySelectorAll('input[name=hold]').forEach(r=>r.addEventListener('change',e=>{
+  const v = e.target.value;
+  if (v==='W' && st.hold==='w') st.W = st.w*st.L;
+  if (v==='w' && st.hold==='W') st.w = Math.round(st.W/st.L/50)*50;
+  st.hold = v; setAll();
+}));
+$('pin').addEventListener('click',()=>{ ghost = {...st}; render(); });
+$('reset').addEventListener('click',()=>{ st = {...DEF}; ghost = {...DEF}; setAll(); });
+selfCheck(); setAll();
+</script>
+</body>
+</html>
