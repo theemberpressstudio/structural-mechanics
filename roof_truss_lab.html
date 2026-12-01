@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roof Truss Lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: controls rail beside a truss drawn to a fixed metre scale with its apex force triangle, so pitch changes the picture and the shape of the triangle, not just numbers. */
+:root{
+  --bg:#f4f6f8; --panel:#ffffff; --fg:#17212b; --muted:#5a6876; --line:#d5dce4;
+  --accent:#0b6e6e; --comp:#2f6fdb; --tens:#d1342b; --ghost:#8794a3; --ok:#1d7a46; --warn:#a8530a;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-head:'Space Grotesk','Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e141a; --panel:#161e26; --fg:#e6ebf0; --muted:#97a4b2; --line:#2b3641;
+    --accent:#3ec1c1; --comp:#6a9bf5; --tens:#ff6b5e; --ghost:#7d8b9a; --ok:#4cc486; --warn:#e8a15c; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e141a; --panel:#161e26; --fg:#e6ebf0; --muted:#97a4b2; --line:#2b3641;
+  --accent:#3ec1c1; --comp:#6a9bf5; --tens:#ff6b5e; --ghost:#7d8b9a; --ok:#4cc486; --warn:#e8a15c; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:14px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1120px;margin:0 auto;display:grid;gap:16px}
+header h1{font-family:var(--font-head);font-weight:600;font-size:1.6rem;margin:0 0 4px;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:72ch}
+.grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0}
+.panel h2{font-family:var(--font-head);font-weight:500;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.stack{display:grid;gap:16px;min-width:0}
+.ctl{display:grid;gap:4px;margin-bottom:12px}
+.ctl label,.ctl .lab{display:flex;justify-content:space-between;gap:8px;font-weight:500}
+.ctl output{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=range]:focus-visible,select:focus-visible,button:focus-visible,input[type=radio]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:flex;flex-wrap:wrap;gap:6px 14px}
+.seg label{display:inline-flex;gap:6px;align-items:center;font-weight:400}
+select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+select{width:100%;max-width:100%}
+button{cursor:pointer;font-weight:500}
+button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+svg{display:block;width:100%;height:auto}
+.scroll{overflow-x:auto}
+.scroll svg.wide{min-width:620px}
+svg text{fill:var(--fg);font-family:var(--font-body);font-size:12px}
+svg .m{fill:var(--muted)}
+svg .t{font-variant-numeric:tabular-nums}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0}
+.tile .k{color:var(--muted);font-size:.75rem}
+.tile .v{font-family:var(--font-head);font-weight:600;font-size:1.2rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile .u{color:var(--muted);font-size:.75rem}
+.status{margin:12px 0 0;padding:8px 10px;border-radius:6px;border:1px solid var(--line);font-weight:500}
+.status.ok{border-color:var(--ok);color:var(--ok)}
+.status.bad{border-color:var(--warn);color:var(--warn)}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:4px}
+.cmp div{border-left:3px solid var(--ghost);padding-left:8px}
+.cmp b{font-family:var(--font-head);font-size:1.15rem;font-variant-numeric:tabular-nums}
+ul.plain{margin:0;padding-left:18px;color:var(--muted)}
+ul.plain li{margin-bottom:4px}
+.chk{font-variant-numeric:tabular-nums;color:var(--muted)}
+.chk b{color:var(--ok)}
+.chk b.bad{color:var(--warn)}
+.leg{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:.8rem;margin-top:6px}
+.leg i{display:inline-block;width:18px;height:0;border-top:4px solid var(--tens);vertical-align:middle;margin-right:6px}
+.leg i.t{border-top-color:var(--comp)}
+.leg i.g{border-top:2px dashed var(--ghost)}
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header>
+    <h1>Roof Truss Lab</h1>
+    <p>Change the pitch, span or load and watch the force in every member respond. A simple triangular truss with a load at the apex, SI units. The grey dashed outline is the pinned reference state.</p>
+  </header>
+
+  <div class="grid">
+    <div class="stack">
+      <section class="panel" aria-label="Controls">
+        <h2>Truss</h2>
+        <div class="ctl"><label for="th">Pitch angle, θ <output id="thO"></output></label><input id="th" type="range" min="5" max="60" step="0.5" value="30"></div>
+        <div class="ctl"><label for="S">Span, S <output id="SO"></output></label><input id="S" type="range" min="3" max="10" step="0.25" value="6"></div>
+        <h2>Load</h2>
+        <div class="ctl"><label for="P">Load at the apex, P <output id="PO"></output></label><input id="P" type="range" min="0" max="40" step="0.5" value="10"></div>
+        <div class="ctl"><span class="lab">Load direction</span>
+          <div class="seg" role="radiogroup" aria-label="Load direction">
+            <label><input type="radio" name="dir" value="down" checked> Down (weight)</label>
+            <label><input type="radio" name="dir" value="up"> Up (wind uplift)</label>
+          </div>
+        </div>
+        <div class="btns">
+          <button id="pin" class="primary" type="button">Pin as reference</button>
+          <button id="reset" type="button">Reset</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="panel" aria-label="Truss drawing">
+        <h2>Truss and apex force triangle</h2>
+        <div class="scroll"><svg class="wide" id="tr" viewBox="0 0 760 372" role="img" aria-label="Roof truss drawn to scale with member forces and the force triangle at the apex"></svg></div>
+        <div class="leg"><span><i></i>compression (pushed)</span><span><i class="t"></i>tension (pulled)</span><span><i class="g"></i>pinned reference</span><span>Thicker member means larger force.</span></div>
+      </section>
+
+      <section class="panel" aria-label="Results" aria-live="polite">
+        <h2>Results</h2>
+        <div class="tiles" id="tiles"></div>
+        <p class="status" id="status"></p>
+      </section>
+
+      <section class="panel" aria-label="Force against pitch">
+        <h2>Member forces against pitch</h2>
+        <div class="scroll"><svg class="wide" id="c1" viewBox="0 0 760 250" role="img" aria-label="Rafter force and tie force against pitch angle"></svg></div>
+        <div class="leg"><span>The curves are cut off at the top of the chart. Both forces grow without limit as the roof flattens.</span></div>
+      </section>
+
+      <section class="panel" aria-label="Rafter check against pitch">
+        <h2>Rafter force as a share of its buckling load</h2>
+        <div class="scroll"><svg class="wide" id="c2" viewBox="0 0 760 250" role="img" aria-label="Rafter force as percentage of Euler load against pitch"></svg></div>
+        <div class="leg"><span>Uses the Module 4 tube, pinned at both ends, with the span set above. Above 100% the rafter buckles.</span></div>
+      </section>
+
+      <section class="panel" aria-label="Change compared with reference">
+        <h2>What changed since the pinned reference</h2>
+        <div class="cmp" id="cmp"></div>
+      </section>
+
+      <section class="panel" aria-label="Assumptions">
+        <h2>Assumptions and checks</h2>
+        <ul class="plain">
+          <li>Symmetric triangular truss, pinned joints, straight members carrying axial force only, load at the apex only, no self-weight. Pin support on the left and roller on the right, so the tie carries the horizontal thrust.</li>
+          <li>Formulas: rafter force F = P ÷ (2 sin θ), tie force H = P ÷ (2 tan θ), rafter length = (S ÷ 2) ÷ cos θ. Draft v0.1, not yet reviewed by a lecturer.</li>
+          <li>The buckling check uses the 48.3 mm × 3.2 mm steel tube from Module 4 (E = 210 GPa), pinned at both ends, and the Euler load π²EI ÷ L². It ignores imperfections, so real members buckle earlier.</li>
+          <li>Real roof loads are spread along the rafters and joints are not true pins, so real members also bend. This is a learning aid. Real roofs must be designed and checked to the applicable standards.</li>
+        </ul>
+        <p class="chk" id="chk"></p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const rad = d => d*Math.PI/180;
+const D_ = 0.0483, d_ = D_-2*0.0032;
+const EI = 210e9 * Math.PI/64*(D_**4 - d_**4);
+const DEF = {th:30, S:6, P:10, dir:'down'};
+let st = {...DEF}, ghost = {...DEF};
+
+function calc(s){
+  const t = rad(s.th), p = s.dir==='down' ? s.P : -s.P;
+  const F = p/(2*Math.sin(t));        // rafter, compression positive
+  const T = p/(2*Math.tan(t));        // tie, tension positive
+  const Lr = (s.S/2)/Math.cos(t), rise = (s.S/2)*Math.tan(t);
+  const PcrR = Math.PI**2*EI/(Lr*Lr)/1e3, PcrT = Math.PI**2*EI/(s.S*s.S)/1e3;
+  return {s, t, p, F, T, Lr, rise, R:p/2, PcrR, PcrT,
+    utilR: F>0 ? F/PcrR : null, utilT: T<0 ? -T/PcrT : null};
+}
+function fmt(n,d=0){
+  const neg = n<0 && Math.abs(n)>=Math.pow(10,-d)/2; n=Math.abs(n);
+  let [i,f] = n.toFixed(d).split('.');
+  i = i.replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+  return (neg?'−':'')+i+(f?'.'+f:'');
+}
+function arrowhead(x,y,dx,dy,col){
+  const a=Math.atan2(dy,dx), L=9, w=4.5, bx=x-L*Math.cos(a), by=y-L*Math.sin(a);
+  return `<polygon points="${x},${y} ${(bx-w*Math.sin(a)).toFixed(1)},${(by+w*Math.cos(a)).toFixed(1)} ${(bx+w*Math.sin(a)).toFixed(1)},${(by-w*Math.cos(a)).toFixed(1)}" fill="${col}"/>`;
+}
+function vec(x1,y1,x2,y2,col,w){
+  const dx=x2-x1, dy=y2-y1, len=Math.hypot(dx,dy);
+  if (len<2) return '';
+  const ux=dx/len, uy=dy/len;
+  return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${(x2-ux*7).toFixed(1)}" y2="${(y2-uy*7).toFixed(1)}" stroke="${col}" stroke-width="${w}"/>`+arrowhead(x2,y2,dx,dy,col);
+}
+const SC=30, XC=250, Y0=300;
+function geom(c){
+  const hx=c.s.S/2*SC;
+  return {A:[XC-hx,Y0], B:[XC+hx,Y0], C:[XC, Y0-c.rise*SC]};
+}
+function memCol(compression){ return compression ? 'var(--tens)' : 'var(--comp)'; }
+function wid(mag){ return 3+7*Math.min(1,mag/40); }
+function renderTruss(c,g){
+  const {A,B,C}=geom(c), G=geom(g);
+  let s='';
+  // scale bar
+  s+=`<line x1="40" y1="40" x2="100" y2="40" stroke="var(--fg)"/><line x1="40" y1="35" x2="40" y2="45" stroke="var(--fg)"/><line x1="100" y1="35" x2="100" y2="45" stroke="var(--fg)"/><text class="m t" x="108" y="44">2 m scale</text>`;
+  s+=`<line x1="20" y1="${Y0}" x2="480" y2="${Y0}" stroke="var(--line)"/>`;
+  // ghost
+  const gl=(P,Q)=>`<line x1="${P[0]}" y1="${P[1]}" x2="${Q[0]}" y2="${Q[1]}" stroke="var(--ghost)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  s+=gl(G.A,G.C)+gl(G.B,G.C)+gl(G.A,G.B);
+  // members
+  const rc = c.F>0, tc = c.T<0;
+  const mem=(P,Q,comp,mag)=>`<line x1="${P[0].toFixed(1)}" y1="${P[1].toFixed(1)}" x2="${Q[0].toFixed(1)}" y2="${Q[1].toFixed(1)}" stroke="${memCol(comp)}" stroke-width="${wid(mag).toFixed(1)}" stroke-linecap="round"/>`;
+  s+=mem(A,C,rc,Math.abs(c.F))+mem(B,C,rc,Math.abs(c.F))+mem(A,B,tc,Math.abs(c.T));
+  // joints and supports
+  s+=`<polygon points="${A[0]},${A[1]+3} ${A[0]-10},${A[1]+19} ${A[0]+10},${A[1]+19}" fill="var(--panel)" stroke="var(--fg)" stroke-width="1.5"/>`;
+  s+=`<circle cx="${B[0]}" cy="${B[1]+10}" r="7" fill="var(--panel)" stroke="var(--fg)" stroke-width="1.5"/>`;
+  for (const P of [A,B,C]) s+=`<circle cx="${P[0].toFixed(1)}" cy="${P[1].toFixed(1)}" r="4" fill="var(--panel)" stroke="var(--fg)" stroke-width="1.5"/>`;
+  // load arrow
+  const up = c.s.dir==='up';
+  if (c.s.P>0){
+    if (!up) s+=vec(C[0],C[1]-52,C[0],C[1]-6,'var(--fg)',3);
+    else s+=vec(C[0],C[1]-6,C[0],C[1]-52,'var(--fg)',3);
+    s+=`<text class="t" x="${C[0]+12}" y="${C[1]-30}" font-weight="600">P = ${fmt(c.s.P,1)} kN ${up?'up (uplift)':'down'}</text>`;
+  } else s+=`<text class="m" x="${C[0]+12}" y="${C[1]-30}">P = 0</text>`;
+  // member labels
+  const word=(comp)=>comp?'compression':'tension';
+  const lm=(P,Q,dx,dy,txt,anchor)=>`<text class="t" x="${((P[0]+Q[0])/2+dx).toFixed(1)}" y="${((P[1]+Q[1])/2+dy).toFixed(1)}" text-anchor="${anchor}" font-weight="600" fill="${memCol(txt.comp)}">${txt.t}</text>`;
+  const rl={t:`${fmt(Math.abs(c.F),2)} kN ${word(rc)}`,comp:rc};
+  s+=`<text class="t" x="${((A[0]+C[0])/2-12).toFixed(1)}" y="${((A[1]+C[1])/2-6).toFixed(1)}" text-anchor="end" font-weight="600" fill="${memCol(rc)}">${rl.t}</text>`;
+  s+=`<text class="t" x="${((B[0]+C[0])/2+12).toFixed(1)}" y="${((B[1]+C[1])/2-6).toFixed(1)}" text-anchor="start" font-weight="600" fill="${memCol(rc)}">${rl.t}</text>`;
+  s+=`<text class="t" x="${XC}" y="${Y0+58}" text-anchor="middle" font-weight="600" fill="${memCol(tc)}">tie ${fmt(Math.abs(c.T),2)} kN ${word(tc)}</text>`;
+  // reactions
+  const rt = `R = ${fmt(Math.abs(c.R),2)} kN ${c.R>=0?'up':'down'}`;
+  s+=`<text class="m t" x="${A[0]}" y="${Y0+34}" text-anchor="middle">${rt}</text><text class="m t" x="${B[0]}" y="${Y0+34}" text-anchor="middle">${rt}</text>`;
+  // angle arc
+  const r=34, ex=A[0]+r*Math.cos(c.t), ey=A[1]-r*Math.sin(c.t);
+  s+=`<path d="M ${(A[0]+r).toFixed(1)} ${A[1]} A ${r} ${r} 0 0 0 ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="var(--fg)" stroke-width="1.2"/>`;
+  s+=`<text class="t" x="${(A[0]-10).toFixed(1)}" y="${(A[1]-8).toFixed(1)}" text-anchor="end" font-weight="600">θ = ${fmt(c.s.th,1)}°</text>`;
+  s+=`<text class="m t" x="40" y="18">span S = ${fmt(c.s.S,2)} m, rise = ${fmt(c.rise,2)} m, rafter length = ${fmt(c.Lr,2)} m</text>`;
+  // force triangle
+  s+=`<line x1="500" y1="20" x2="500" y2="340" stroke="var(--line)"/>`;
+  s+=`<text class="m" x="515" y="18">Force triangle at the apex</text><text class="m" x="515" y="34" font-size="11">(redrawn to fit: read the shape)</text>`;
+  const p=c.p, F=c.F, mx=Math.max(Math.abs(p),Math.abs(F),1e-9), k=150/mx;
+  const c0=[620,0];
+  const v1=[0,p*k], v2=[F*Math.cos(c.t)*k,-F*Math.sin(c.t)*k], v3=[-F*Math.cos(c.t)*k,-F*Math.sin(c.t)*k];
+  let pts=[[0,0]]; pts.push([pts[0][0]+v1[0],pts[0][1]+v1[1]]); pts.push([pts[1][0]+v2[0],pts[1][1]+v2[1]]); pts.push([pts[2][0]+v3[0],pts[2][1]+v3[1]]);
+  const ys=pts.map(q=>q[1]), xs=pts.map(q=>q[0]);
+  const ox=620-(Math.min(...xs)+Math.max(...xs))/2, oy=190-(Math.min(...ys)+Math.max(...ys))/2;
+  const Q=pts.map(q=>[q[0]+ox,q[1]+oy]);
+  if (c.s.P>0){
+    s+=vec(Q[0][0],Q[0][1],Q[1][0],Q[1][1],'var(--fg)',3);
+    s+=vec(Q[1][0],Q[1][1],Q[2][0],Q[2][1],memCol(rc),3);
+    s+=vec(Q[2][0],Q[2][1],Q[3][0],Q[3][1],memCol(rc),3);
+    const cx=(Q[0][0]+Q[1][0]+Q[2][0])/3, cy=(Q[0][1]+Q[1][1]+Q[2][1])/3;
+    const lab=(a,b,txt,col)=>{ const mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2, right=mx>=cx; return `<text class="t" x="${(mx+(right?10:-10)).toFixed(1)}" y="${(my+4).toFixed(1)}" text-anchor="${right?'start':'end'}" font-weight="600" fill="${col}">${txt}</text>`; };
+    s+=lab(Q[0],Q[1],`P = ${fmt(Math.abs(p),1)}`,'var(--fg)')+lab(Q[1],Q[2],`F = ${fmt(Math.abs(F),1)}`,memCol(rc))+lab(Q[2],Q[3],`F = ${fmt(Math.abs(F),1)}`,memCol(rc));
+    s+=`<text class="m" x="515" y="336" font-size="11">Load P and the two rafter forces F</text><text class="m" x="515" y="350" font-size="11">close the triangle, so the apex joint</text><text class="m" x="515" y="364" font-size="11">is in balance.</text>`;
+  } else s+=`<text class="m" x="515" y="190">No load, so no forces.</text>`;
+  $('tr').innerHTML=s;
+}
+function niceMax(v){ const p=Math.pow(10,Math.floor(Math.log10(v))), f=v/p; return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p; }
+function chartFrame(id,xmin,xmax,ymax,ylab,yfmt){
+  const left=60,right=730,top=22,bottom=206;
+  const X=v=>left+(right-left)*(v-xmin)/(xmax-xmin), Y=v=>bottom-(bottom-top)*v/ymax;
+  let s=`<defs><clipPath id="cl-${id}"><rect x="${left}" y="${top-4}" width="${right-left}" height="${bottom-top+4}"/></clipPath></defs>`;
+  s+=`<line x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}" stroke="var(--fg)"/><line x1="${left}" y1="${top}" x2="${left}" y2="${bottom}" stroke="var(--fg)"/>`;
+  for (let a=xmin; a<=xmax; a+=10) s+=`<line x1="${X(a)}" y1="${bottom}" x2="${X(a)}" y2="${bottom+5}" stroke="var(--fg)"/><text class="m t" x="${X(a)}" y="${bottom+18}" text-anchor="middle">${a}°</text>`;
+  const step=ymax/4;
+  for (let i=0;i<=4;i++){ const v=step*i; s+=`<line x1="${left-5}" y1="${Y(v)}" x2="${left}" y2="${Y(v)}" stroke="var(--fg)"/><text class="m t" x="${left-8}" y="${Y(v)+4}" text-anchor="end">${yfmt(v)}</text><line x1="${left}" y1="${Y(v)}" x2="${right}" y2="${Y(v)}" stroke="var(--line)" stroke-width="0.5"/>`; }
+  s+=`<text class="m" x="${(left+right)/2}" y="${bottom+38}" text-anchor="middle">pitch angle θ</text><text class="m" x="4" y="12">${ylab}</text>`;
+  return {s,X,Y,left,right,top,bottom};
+}
+function renderC1(c,g){
+  const P=Math.max(c.s.P,g.s.P,1);
+  const ymax=niceMax(Math.max(2.5*P, 1.15*Math.max(Math.abs(c.F),Math.abs(g.F),Math.abs(c.T),Math.abs(g.T))));
+  const f=chartFrame('c1',5,60,ymax,'force (kN)',v=>fmt(v,v<10?1:0));
+  let s=f.s, a=[],b=[];
+  for (let th=5; th<=60; th+=0.5){ const t=rad(th); a.push(`${f.X(th).toFixed(1)},${f.Y(c.s.P/(2*Math.sin(t))).toFixed(1)}`); b.push(`${f.X(th).toFixed(1)},${f.Y(c.s.P/(2*Math.tan(t))).toFixed(1)}`); }
+  s+=`<g clip-path="url(#cl-c1)"><polyline points="${a.join(' ')}" fill="none" stroke="var(--accent)" stroke-width="3"/><polyline points="${b.join(' ')}" fill="none" stroke="var(--fg)" stroke-width="2.5" stroke-dasharray="6 4"/></g>`;
+  s+=`<text class="t" x="${f.X(52)}" y="${f.Y(c.s.P/(2*Math.sin(rad(52))))-8}" fill="var(--accent)" font-weight="600">rafter F</text><text class="t" x="${f.X(52)}" y="${Math.min(f.Y(c.s.P/(2*Math.tan(rad(52))))+16,f.bottom-4)}" font-weight="600">tie H</text>`;
+  const dot=(cc,col,r)=>`<circle cx="${f.X(cc.s.th)}" cy="${f.Y(Math.min(Math.abs(cc.F),ymax))}" r="${r}" fill="${col}" stroke="var(--panel)" stroke-width="2"/><circle cx="${f.X(cc.s.th)}" cy="${f.Y(Math.min(Math.abs(cc.T),ymax))}" r="${r-1}" fill="${col}" stroke="var(--panel)" stroke-width="2"/>`;
+  s+=dot(g,'var(--ghost)',6)+dot(c,'var(--tens)',6);
+  $('c1').innerHTML=s;
+}
+function renderC2(c,g){
+  if (c.p<=0){ $('c2').innerHTML=`<text x="20" y="60" class="m">Under uplift the rafters are in tension and cannot buckle.</text><text x="20" y="84" class="m">The tie is in compression instead. Its check is in the results above.</text>`; return; }
+  const util=(th)=>{ const t=rad(th); const F=c.s.P/(2*Math.sin(t)); const L=(c.s.S/2)/Math.cos(t); return F/(Math.PI**2*EI/(L*L)/1e3)*100; };
+  const ymax=200;
+  const f=chartFrame('c2',5,60,ymax,'rafter force as % of Euler load',v=>fmt(v)+'%');
+  let s=f.s, a=[], best={u:1e9,th:0};
+  for (let th=5; th<=60; th+=0.5){ const u=util(th); if(u<best.u) best={u,th}; a.push(`${f.X(th).toFixed(1)},${f.Y(u).toFixed(1)}`); }
+  s+=`<line x1="${f.left}" y1="${f.Y(100)}" x2="${f.right}" y2="${f.Y(100)}" stroke="var(--tens)" stroke-width="1.5" stroke-dasharray="6 4"/><text class="t" x="${f.right-4}" y="${f.Y(100)-6}" text-anchor="end" fill="var(--tens)" font-weight="600">100%: rafter buckles above this line</text>`;
+  s+=`<g clip-path="url(#cl-c2)"><polyline points="${a.join(' ')}" fill="none" stroke="var(--accent)" stroke-width="3"/></g>`;
+  const gu=(()=>{ const t=rad(g.s.th); const F=g.p/(2*Math.sin(t)); const L=(g.s.S/2)/Math.cos(t); return F/(Math.PI**2*EI/(L*L)/1e3)*100; })();
+  const cu=util(c.s.th);
+  s+=`<circle cx="${f.X(g.s.th)}" cy="${f.Y(Math.min(Math.max(gu,0),ymax))}" r="6" fill="var(--ghost)" stroke="var(--panel)" stroke-width="2"/><circle cx="${f.X(c.s.th)}" cy="${f.Y(Math.min(cu,ymax))}" r="6" fill="var(--tens)" stroke="var(--panel)" stroke-width="2"/>`;
+  s+=`<text class="t" x="${Math.min(f.X(c.s.th)+10,f.right-170)}" y="${Math.max(f.top+28,Math.min(f.Y(Math.min(cu,ymax))+(cu>150?16:-12),f.bottom-6))}" font-weight="600">${fmt(cu)}% at ${fmt(c.s.th,1)}°</text>`;
+  s+=`<text class="m t" x="${f.right-8}" y="${f.bottom-10}" text-anchor="end">Lowest share, ${fmt(best.u)}%, is at about ${fmt(best.th)}° for this span.</text>`;
+  $('c2').innerHTML=s;
+}
+function tile(k,v,u){ return `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="u">${u}</div></div>`; }
+function renderTiles(c){
+  const rm=c.F>0?'compression':'tension', tm=c.T<0?'compression':'tension';
+  $('tiles').innerHTML =
+    tile('Rafter force, each', fmt(Math.abs(c.F),2), `kN, ${rm}`) +
+    tile('Tie force', fmt(Math.abs(c.T),2), `kN, ${tm}`) +
+    tile('Support reaction, each', fmt(Math.abs(c.R),2), `kN ${c.R>=0?'up':'down'}`) +
+    tile('Rafter length', fmt(c.Lr,2), 'm') +
+    tile('Rafter buckling load', c.F>0?fmt(c.PcrR,1):'–', c.F>0?'kN, Euler (tube, pinned)':'not needed, in tension') +
+    tile('Tie buckling load', c.T<0?fmt(c.PcrT,1):'–', c.T<0?'kN, Euler (tube, pinned)':'not needed, in tension');
+  const el=$('status');
+  if (c.s.P===0){ el.className='status ok'; el.textContent='No load, so no member forces.'; return; }
+  if (c.F>0){
+    const u=c.utilR*100;
+    if (u>=100){ el.className='status bad'; el.textContent=`The rafter force is ${fmt(u)}% of its Euler load. In this ideal model the rafters would buckle.`; }
+    else { el.className='status ok'; el.textContent=`The rafter force is ${fmt(u)}% of its Euler load. In this ideal model the rafters hold. The tie is in tension and cannot buckle.`; }
+  } else {
+    const u=c.utilT*100;
+    if (u>=100){ el.className='status bad'; el.textContent=`Uplift puts the tie in compression. Its force is ${fmt(u)}% of its Euler load, so in this ideal model it would buckle.`; }
+    else { el.className='status ok'; el.textContent=`Uplift puts the tie in compression. Its force is ${fmt(u)}% of its Euler load, so in this ideal model it holds.`; }
+  }
+}
+function ratio(a,b){ return Math.abs(b)<1e-12 ? '–' : '× '+fmt(a/b, Math.abs(a/b)>=100?0:2); }
+function renderCmp(c,g){
+  const items=[['Pitch',c.s.th,g.s.th],['Rafter force',Math.abs(c.F),Math.abs(g.F)],['Tie force',Math.abs(c.T),Math.abs(g.T)],['Rafter length',c.Lr,g.Lr],['Rafter buckling load',c.PcrR,g.PcrR]];
+  $('cmp').innerHTML=items.map(([k,a,b])=>`<div><span style="color:var(--muted)">${k}</span><br><b>${ratio(a,b)}</b></div>`).join('');
+}
+function selfCheck(){
+  const base={S:6,P:10,dir:'down',th:30};
+  const cases=[
+    [{},10.0,8.660,20.01],[{th:15},19.319,18.660,24.89],[{th:45},7.071,5.0,13.34],[{th:60},5.774,2.887,6.67],
+    [{th:20,P:15},21.929,20.606,23.56],[{S:8},10.0,8.660,11.26],[{th:25},11.830,11.830/Math.cos(rad(25)),21.92]
+  ];
+  let ok=0, n=0;
+  for (const [o,F,H,Pc] of cases){
+    n++; const c=calc({...base,...o}); const Hx=(o.th===25)?c.s.P/(2*Math.tan(rad(25))):H;
+    if (Math.abs(c.F-F)<0.005*F+0.002 && Math.abs(c.T-Hx)<0.005*Hx+0.002 && Math.abs(c.PcrR-Pc)<0.005*Pc) ok++;
+  }
+  const u=calc({...base,dir:'up'});
+  n++; if (u.F<0 && u.T<0 && Math.abs(u.F+10)<1e-9 && Math.abs(u.T+8.660)<0.001 && u.utilT>1.29 && u.utilT<1.31) ok++;
+  $('chk').innerHTML=`Self-check against ${n} worked cases in the maths spine and workbook, including the uplift sign flip: <b class="${ok===n?'':'bad'}">${ok}/${n} match</b>. This confirms the code matches the written formulas; an independent hand check against a textbook is still to be done.`;
+}
+function render(){ const c=calc(st), g=calc(ghost); renderTruss(c,g); renderTiles(c); renderC1(c,g); renderC2(c,g); renderCmp(c,g); }
+function syncUI(){ $('thO').textContent=fmt(st.th,1)+'°'; $('SO').textContent=fmt(st.S,2)+' m'; $('PO').textContent=fmt(st.P,1)+' kN'; }
+function setAll(){
+  $('th').value=st.th; $('S').value=st.S; $('P').value=st.P;
+  document.querySelectorAll('input[name=dir]').forEach(r=>r.checked=r.value===st.dir);
+  syncUI(); render();
+}
+for (const [id,k] of [['th','th'],['S','S'],['P','P']]) $(id).addEventListener('input',e=>{ st[k]=parseFloat(e.target.value); syncUI(); render(); });
+document.querySelectorAll('input[name=dir]').forEach(r=>r.addEventListener('change',e=>{ st.dir=e.target.value; render(); }));
+$('pin').addEventListener('click',()=>{ ghost={...st}; render(); });
+$('reset').addEventListener('click',()=>{ st={...DEF}; ghost={...DEF}; setAll(); });
+selfCheck(); setAll();
+</script>
+
+</body>
+</html>
