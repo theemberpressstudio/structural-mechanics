@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wing Root Lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* A wing treated as a cantilever beam: lift arrows along the span, a bending moment curve, and a box cross-section coloured by tension and compression. */
+:root{
+  --bg:#f4f6f8; --panel:#ffffff; --fg:#17212b; --muted:#5a6876; --line:#d5dce4;
+  --accent:#0b6e6e; --comp:#d1342b; --tens:#2f6fdb; --ghost:#8794a3; --ok:#1d7a46; --beam:#c9d2dc;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-head:'Space Grotesk','Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e141a; --panel:#161e26; --fg:#e6ebf0; --muted:#97a4b2; --line:#2b3641;
+    --accent:#3ec1c1; --comp:#ff6b5e; --tens:#6a9bf5; --ghost:#7d8b9a; --ok:#4cc486; --beam:#34414d; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e141a; --panel:#161e26; --fg:#e6ebf0; --muted:#97a4b2; --line:#2b3641;
+  --accent:#3ec1c1; --comp:#ff6b5e; --tens:#6a9bf5; --ghost:#7d8b9a; --ok:#4cc486; --beam:#34414d; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:14px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1120px;margin:0 auto;display:grid;gap:16px}
+header h1{font-family:var(--font-head);font-weight:600;font-size:1.6rem;margin:0 0 4px;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:72ch}
+.grid{display:grid;grid-template-columns:minmax(0,310px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0}
+.panel h2{font-family:var(--font-head);font-weight:500;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.stack{display:grid;gap:16px;min-width:0}
+.ctl{display:grid;gap:4px;margin-bottom:12px}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-weight:500}
+.ctl output{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer;font-weight:500}
+button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+svg{display:block;width:100%;height:auto}
+.scroll{overflow-x:auto}
+.scroll svg.wide{min-width:620px}
+svg text{fill:var(--fg);font-family:var(--font-body);font-size:12px}
+svg .m{fill:var(--muted)}
+svg .t{font-variant-numeric:tabular-nums}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0}
+.tile .k{color:var(--muted);font-size:.75rem}
+.tile .v{font-family:var(--font-head);font-weight:600;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.tile .u{color:var(--muted);font-size:.75rem}
+.status{margin:12px 0 0;padding:8px 10px;border-radius:6px;border:1px solid var(--ok);color:var(--ok);font-weight:500}
+.work{margin:0;padding-left:18px;font-variant-numeric:tabular-nums}
+.work li{margin-bottom:6px}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.cmp div{border-left:3px solid var(--ghost);padding-left:8px}
+.cmp b{font-family:var(--font-head);font-size:1.15rem;font-variant-numeric:tabular-nums}
+ul.plain{margin:0;padding-left:18px;color:var(--muted)}
+ul.plain li{margin-bottom:4px}
+.chk{font-variant-numeric:tabular-nums;color:var(--muted)}
+.chk b{color:var(--ok)}
+.chk b.bad{color:#d9822b}
+.leg{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:.8rem;margin-top:6px}
+.leg i{display:inline-block;width:18px;height:0;border-top:4px solid var(--accent);vertical-align:middle;margin-right:6px}
+.leg i.l{border-top-color:var(--comp)}.leg i.t{border-top-color:var(--tens)}
+.leg i.g{border-top:2px dashed var(--ghost)}
+</style><style>.seg{display:flex;flex-wrap:wrap;gap:6px 14px}.seg label{display:inline-flex;gap:6px;align-items:center;font-weight:400}select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;width:100%;max-width:100%}.status.bad{border-color:#d9822b;color:#d9822b}.ctl .lab{display:flex;justify-content:space-between;font-weight:500}</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Wing Root Lab</h1>
+    <p>An aircraft wing is a beam fixed at the fuselage and loaded by lift. Set the aircraft's weight, the manoeuvre (the load factor), the lift distribution and the shape of the wing box, then see the bending moment at the root and the stress in the top and bottom skins. The grey dashed curve is the pinned reference. SI units.</p>
+  </header>
+  <div class="grid">
+    <div class="stack">
+      <section class="panel" aria-label="Aircraft and flight">
+        <h2>Aircraft and flight</h2>
+        <div class="ctl"><label for="m">Aircraft mass <output id="mO"></output></label><input id="m" type="range" min="500" max="2000" step="50" value="1000"></div>
+        <div class="ctl"><label for="s">Semi-span, root to tip <output id="sO"></output></label><input id="s" type="range" min="3" max="9" step="0.25" value="5"></div>
+        <div class="ctl"><label for="n">Load factor, n <output id="nO"></output></label><input id="n" type="range" min="-2" max="6" step="0.1" value="1"></div>
+        <div class="ctl"><span class="lab">Lift distribution</span>
+          <div class="seg" role="radiogroup" aria-label="Lift distribution">
+            <label><input type="radio" name="dist" value="u" checked> Uniform</label>
+            <label><input type="radio" name="dist" value="e"> Elliptical</label>
+          </div>
+        </div>
+      </section>
+      <section class="panel" aria-label="Wing box">
+        <h2>Wing box (hollow rectangle)</h2>
+        <div class="ctl"><label for="mat">Material</label><select id="mat"></select></div>
+        <div class="ctl"><label for="b">Width, b <output id="bO"></output></label><input id="b" type="range" min="200" max="600" step="10" value="400"></div>
+        <div class="ctl"><label for="h">Depth, h <output id="hO"></output></label><input id="h" type="range" min="60" max="300" step="5" value="180"></div>
+        <div class="ctl"><label for="t">Skin thickness, t <output id="tO"></output></label><input id="t" type="range" min="1" max="10" step="0.5" value="3"></div>
+        <div class="btns">
+          <button id="pin" class="primary" type="button">Pin as reference</button>
+          <button id="reset" type="button">Reset</button>
+        </div>
+      </section>
+    </div>
+    <div class="stack">
+      <section class="panel" aria-label="Drawing">
+        <h2>One wing as a cantilever beam</h2>
+        <div class="scroll"><svg class="wide" id="dr" viewBox="0 0 760 300" role="img" aria-label="Wing drawn as a beam fixed at the fuselage with lift arrows along its span, and the wing box cross-section coloured by tension and compression"></svg></div>
+        <div class="leg"><span><i class="l"></i>compression</span><span><i class="t"></i>tension</span><span>The wing's bend is drawn only to show its shape, not its size.</span></div>
+      </section>
+      <section class="panel" aria-label="Results" aria-live="polite">
+        <h2>Results</h2>
+        <div class="tiles" id="tiles"></div>
+        <p class="status" id="status"></p>
+      </section>
+      <section class="panel" aria-label="Chart">
+        <h2>Bending moment along the wing</h2>
+        <div class="scroll"><svg class="wide" id="c1" viewBox="0 0 760 250" role="img" aria-label="Bending moment against distance from the root, uniform and elliptical lift"></svg></div>
+        <div class="leg"><span>The moment is biggest at the root and falls to zero at the tip. The elliptical lift pushes more of the load towards the root, so its moment is smaller.</span></div>
+      </section>
+      <section class="panel" aria-label="Change compared with reference">
+        <h2>What changed since the pinned reference</h2>
+        <div class="cmp" id="cmp"></div>
+      </section>
+      <section class="panel" aria-label="Assumptions">
+        <h2>Assumptions and checks</h2>
+        <ul class="plain">
+          <li>Each wing is a cantilever beam, fixed at the root and free at the tip. In steady flight the total lift is n × the aircraft's weight, and each wing carries half. The load factor n is the lift as a multiple of the weight. A negative n means the lift pushes the wing downwards. Real required load factors are set by certification rules for each aircraft category, so check the applicable regulation.</li>
+          <li>The lift is a uniform load, or an elliptical load, which is a common idealisation. The root bending moment is the total lift on one wing times the distance of its centre of lift from the root: half the semi-span for uniform lift, and 4 ÷ (3π) = 0.4244 of the semi-span for elliptical lift. Bending stress = M × (h ÷ 2) ÷ I, with I of a hollow rectangle = [b h³ − (b − 2t)(h − 2t)³] ÷ 12. Draft v0.1, not yet reviewed by a lecturer.</li>
+          <li>The wing's own weight, fuel and engines, which relieve the bending, are ignored. The box is treated as one simple hollow rectangle, with no stringers, spars or ribs, no twisting and no shear. The stress shown is the average at the extreme skin and ignores the buckling of thin compressed skin.</li>
+          <li>Materials are illustrations: both have E = 70 GPa. The yields of 150 and 300 MPa are illustrative and are not those of a real alloy. This is a learning aid. Real aircraft structures are designed and certified to the applicable airworthiness rules by qualified engineers.</li>
+        </ul>
+        <p class="chk" id="chk"></p>
+      </section>
+    </div>
+  </div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const G = 9.80665;
+const MAT = {a1:{n:'Aluminium, illustrative',E:70,fy:150}, a2:{n:'High-strength aluminium, illustrative',E:70,fy:300}};
+const DEF = {m:1000, s:5, n:1, dist:'u', mat:'a2', b:400, h:180, t:3};
+let st={...DEF}, ghost={...DEF};
+function fmt(n,d=0){const neg=n<0&&Math.abs(n)>=Math.pow(10,-d)/2;let [i,f]=Math.abs(n).toFixed(d).split('.');i=i.replace(/\B(?=(\d{3})+(?!\d))/g,' ');return (neg?'−':'')+i+(f?'.'+f:'');}
+function wq(s,dist,x){ // load per metre (kN/m) at distance x from root, for one wing
+  const L=s.n*s.m*G/2/1e3;
+  return dist==='u' ? L/s.s : (4*L/(Math.PI*s.s))*Math.sqrt(Math.max(0,1-(x/s.s)**2));
+}
+function Mx(s,dist,x){ // numerical bending moment at x from root (kN.m)
+  const N=400, a=x, len=s.s-x; if(len<=0) return 0; let M=0;
+  for(let i=0;i<N;i++){const u=a+len*(i+.5)/N; M+=wq(s,dist,u)*(u-x)*(len/N);} return M;
+}
+function calc(s){
+  const L=s.n*s.m*G/2/1e3, arm=s.dist==='u'?s.s/2:4*s.s/(3*Math.PI), M=L*arm;
+  const I=(s.b*Math.pow(s.h,3)-(s.b-2*s.t)*Math.pow(s.h-2*s.t,3))/12; // mm4
+  const sig=M*1e6*(s.h/2)/I; // MPa, magnitude with sign of M
+  const fy=MAT[s.mat].fy;
+  return {s,L,arm,M,I,sig,fy,pct:Math.abs(sig)/fy*100};
+}
+function renderDraw(c){
+  const s=c.s, X0=90, XW=400, YC=120;
+  let o='';
+  // fuselage
+  o+=`<rect x="20" y="40" width="${X0-20}" height="170" rx="30" fill="var(--beam)" stroke="var(--fg)"/><text class="m" x="${X0-35}" y="232" text-anchor="middle">fuselage</text>`;
+  // wing, bends up for n>0 (shape only)
+  const bend=Math.max(-60,Math.min(60,c.s.n*14));
+  const wx=x=>X0+XW*x, wy=x=>YC-bend*x*x;
+  let top=[],bot=[];
+  for(let i=0;i<=20;i++){const x=i/20, th=14-8*x; top.push(`${wx(x).toFixed(1)},${(wy(x)-th).toFixed(1)}`); bot.unshift(`${wx(x).toFixed(1)},${(wy(x)+th).toFixed(1)}`);}
+  o+=`<polygon points="${top.join(' ')} ${bot.join(' ')}" fill="var(--beam)" stroke="var(--fg)" stroke-width="1.5"/>`;
+  // lift arrows: below the wing and pointing up for positive n, above and pointing down for negative n
+  const up=s.n>=0;
+  for(let i=0;i<=10;i++){
+    const x=i/10, q=Math.abs(wq(s,s.dist,x*s.s)), len=Math.min(110,q*14+(q>0?4:0)); if(len<3) continue;
+    const xp=wx(x), y0=wy(x);
+    if(up){ const yb=y0+16, yt=y0+16+len; o+=`<line x1="${xp}" y1="${yt}" x2="${xp}" y2="${yb+8}" stroke="var(--accent)" stroke-width="2"/><polygon points="${xp},${yb} ${xp-4},${yb+10} ${xp+4},${yb+10}" fill="var(--accent)"/>`; }
+    else { const yt=y0-16, yb=y0-16-len; o+=`<line x1="${xp}" y1="${yb}" x2="${xp}" y2="${yt-8}" stroke="var(--accent)" stroke-width="2"/><polygon points="${xp},${yt} ${xp-4},${yt-10} ${xp+4},${yt-10}" fill="var(--accent)"/>`; }
+  }
+  o+=`<text class="m" x="${X0+XW/2}" y="272" text-anchor="middle">root to tip: ${fmt(s.s,2)} m. Lift per wing ${fmt(Math.abs(c.L),2)} kN, ${s.n>=0?'upwards':'downwards'} (${s.dist==='u'?'uniform':'elliptical'})</text>`;
+  // wing box cross-section
+  const cx=640, cy=120, sc=Math.min(150/s.b,120/s.h)*0.9, W=s.b*sc, H=s.h*sc, tt=Math.max(3,s.t*sc*3);
+  const topc=c.M>=0?'var(--comp)':'var(--tens)', botc=c.M>=0?'var(--tens)':'var(--comp)';
+  o+=`<text class="m" x="${cx}" y="${cy-H/2-26}" text-anchor="middle">Wing box cross-section</text>`;
+  o+=`<rect x="${cx-W/2}" y="${cy-H/2}" width="${W}" height="${tt}" fill="${topc}"/><rect x="${cx-W/2}" y="${cy+H/2-tt}" width="${W}" height="${tt}" fill="${botc}"/>`;
+  o+=`<rect x="${cx-W/2}" y="${cy-H/2}" width="${tt}" height="${H}" fill="var(--muted)"/><rect x="${cx+W/2-tt}" y="${cy-H/2}" width="${tt}" height="${H}" fill="var(--muted)"/>`;
+  o+=`<line x1="${cx-W/2-10}" y1="${cy}" x2="${cx+W/2+10}" y2="${cy}" stroke="var(--fg)" stroke-dasharray="6 3"/><text class="m" x="${cx+W/2+14}" y="${cy+4}">neutral axis</text>`;
+  o+=`<text class="t" x="${cx}" y="${cy-H/2-8}" text-anchor="middle" font-weight="600" fill="${topc}">top skin: ${fmt(Math.abs(c.sig),1)} MPa ${c.M>=0?'compression':'tension'}</text>`;
+  o+=`<text class="t" x="${cx}" y="${cy+H/2+18}" text-anchor="middle" font-weight="600" fill="${botc}">bottom skin: ${fmt(Math.abs(c.sig),1)} MPa ${c.M>=0?'tension':'compression'}</text>`;
+  o+=`<text class="m t" x="${cx}" y="${cy+H/2+36}" text-anchor="middle">${fmt(s.b)} mm wide, ${fmt(s.h)} mm deep, skin ${fmt(s.t,1)} mm</text>`;
+  $('dr').innerHTML=o;
+}
+function niceMax(v){const p=Math.pow(10,Math.floor(Math.log10(v))),f=v/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p;}
+function renderChart(c,g){
+  const s=c.s,left=60,right=730,top=22,bottom=206;
+  const gs=g.s; const ext=Math.max(Math.abs(c.M),Math.abs(g.M),Math.abs(Mx(s,'u',0)),1);
+  const ymax=niceMax(ext*1.1), xmax=Math.max(s.s,gs.s);
+  const X=v=>left+(right-left)*v/xmax, Y=v=>bottom-(bottom-top)*v/ymax;
+  let o=`<line x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}" stroke="var(--fg)"/><line x1="${left}" y1="${top}" x2="${left}" y2="${bottom}" stroke="var(--fg)"/>`;
+  for(let i=0;i<=4;i++){const v=ymax/4*i;o+=`<line x1="${left}" y1="${Y(v)}" x2="${right}" y2="${Y(v)}" stroke="var(--line)" stroke-width="0.5"/><text class="m t" x="${left-8}" y="${Y(v)+4}" text-anchor="end">${fmt(v,v%1?1:0)}</text>`;
+    const xv=xmax/4*i;o+=`<text class="m t" x="${X(xv)}" y="${bottom+18}" text-anchor="middle">${fmt(xv,2)}</text>`;}
+  o+=`<text class="m" x="${(left+right)/2}" y="${bottom+38}" text-anchor="middle">distance from the root (m)</text><text class="m" x="4" y="12">bending moment, size only (kN·m)</text>`;
+  const curve=(sx,dist)=>{const pts=[];for(let k=0;k<=40;k++){const x=sx.s*k/40;pts.push(`${X(x).toFixed(1)},${Y(Math.abs(Mx(sx,dist,x))).toFixed(1)}`);}return pts.join(' ');};
+  if(Math.abs(g.M)>=0) o+=`<polyline points="${curve(gs,gs.dist)}" fill="none" stroke="var(--ghost)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  const other=s.dist==='u'?'e':'u';
+  o+=`<polyline points="${curve(s,other)}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="2 4"/>`;
+  o+=`<polyline points="${curve(s,s.dist)}" fill="none" stroke="var(--accent)" stroke-width="3"/>`;
+  o+=`<circle cx="${X(0)}" cy="${Y(Math.abs(c.M))}" r="6" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/>`;
+  o+=`<text class="t" x="${X(0)+12}" y="${Y(Math.abs(c.M))-8}" font-weight="600">root: ${fmt(Math.abs(c.M),2)} kN·m</text>`;
+  o+=`<text class="m" x="${right-4}" y="${top+10}" text-anchor="end">solid: current. dotted: the other lift shape. dashed: pinned reference.</text>`;
+  $('c1').innerHTML=o;
+}
+function renderTiles(c){
+  const t=(k,v,u)=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="u">${u}</div></div>`;
+  $('tiles').innerHTML=t('Lift on one wing',fmt(Math.abs(c.L),2),'kN, '+(c.L>=0?'up':'down'))+t('Shear at the root',fmt(Math.abs(c.L),2),'kN, equals that lift')+t('Centre of lift from root',fmt(c.arm,2),'m')+t('Root bending moment',fmt(Math.abs(c.M),2),'kN·m')+t('Second moment of area, I',fmt(c.I/1e6,2),'× 10⁶ mm⁴')+t('Skin stress at the root',fmt(Math.abs(c.sig),1),'MPa, top and bottom')+t('Share of illustrative yield',fmt(c.pct,0)+'%','of '+c.fy+' MPa');
+  const el=$('status'); let msg='',bad=false;
+  if(c.s.n===0) msg='n = 0 means no lift, so no bending in this model.';
+  else if(c.pct>=100){bad=true;msg=`The skin stress is above the illustrative yield. In this model the wing box would be overloaded. Make it deeper or thicker, or lower the load factor.`;}
+  else msg=`The ${c.M>=0?'top':'bottom'} skin is in compression and the ${c.M>=0?'bottom':'top'} skin is in tension. A thin compressed skin can buckle first (Module 4), which this model does not check.`;
+  el.textContent=msg; el.className='status'+(bad?' bad':'');
+}
+function ratio(a,b){return Math.abs(b)<1e-12?'–':'× '+fmt(a/b,Math.abs(a/b)>=100?0:2);}
+function renderCmp(c,g){const it=[['Root moment',Math.abs(c.M),Math.abs(g.M)],['Skin stress',Math.abs(c.sig),Math.abs(g.sig)],['I of the box',c.I,g.I],['Lift on one wing',Math.abs(c.L),Math.abs(g.L)]];
+  $('cmp').innerHTML=it.map(([k,a,b])=>`<div><span style="color:var(--muted)">${k}</span><br><b>${ratio(a,b)}</b></div>`).join('');}
+function selfCheck(){
+  const cases=[[{},4.903,12.258,21.433,51.5],[{dist:'e'},4.903,10.405,21.433,43.7],[{n:3.8},18.633,46.582,21.433,195.6],[{n:-1},-4.903,-12.258,21.433,-51.5],[{h:120,t:2},4.903,12.258,6.09,120.8],[{s:7},4.903,17.162,21.433,72.1],[{m:1500},7.355,18.387,21.433,77.2],[{t:6},4.903,12.258,41.087,26.9]];
+  let ok=0,n=0;
+  for(const [o,L,M,I,sg] of cases){n++;const c=calc({...DEF,...o});const g=(x,y)=>Math.abs(x-y)<0.002*Math.abs(y)+0.002;if(g(c.L,L)&&g(c.M,M)&&g(c.I/1e6,I)&&g(c.sig,sg))ok++;}
+  // numerical integration of the elliptical load agrees with the 4/(3 pi) result
+  n++;const s=calc({...DEF,dist:'e'}); if(Math.abs(Mx(s.s,'e',0)-s.M)<0.001) ok++;
+  $('chk').innerHTML=`Self-check against ${n} cases in the maths spine and workbook, including the numerical check of the elliptical result: <b class="${ok===n?'':'bad'}">${ok}/${n} match</b>. This confirms the code matches the written formulas; an independent hand check against a textbook is still to be done.`;
+}
+function render(){const c=calc(st),g=calc(ghost);renderDraw(c);renderTiles(c);renderChart(c,g);renderCmp(c,g);}
+function syncUI(){$('mO').textContent=fmt(st.m)+' kg';$('sO').textContent=fmt(st.s,2)+' m';$('nO').textContent=fmt(st.n,1);$('bO').textContent=fmt(st.b)+' mm';$('hO').textContent=fmt(st.h)+' mm';$('tO').textContent=fmt(st.t,1)+' mm';}
+function setAll(){for(const k of ['m','s','n','b','h','t']) $(k).value=st[k]; $('mat').value=st.mat; document.querySelectorAll('input[name=dist]').forEach(r=>r.checked=r.value===st.dist); syncUI(); render();}
+$('mat').innerHTML=Object.entries(MAT).map(([k,m])=>`<option value="${k}">${m.n}, yield ${m.fy} MPa</option>`).join('');
+for(const k of ['m','s','n','b','h','t']) $(k).addEventListener('input',e=>{st[k]=parseFloat(e.target.value);syncUI();render();});
+$('mat').addEventListener('change',e=>{st.mat=e.target.value;render();});
+document.querySelectorAll('input[name=dist]').forEach(r=>r.addEventListener('change',e=>{st.dist=e.target.value;render();}));
+$('pin').addEventListener('click',()=>{ghost={...st};render();});
+$('reset').addEventListener('click',()=>{st={...DEF};ghost={...DEF};setAll();});
+selfCheck();setAll();
+</script>
+
+</body>
+</html>
