@@ -68,6 +68,10 @@ ul.plain li{margin-bottom:4px}
 .leg i{display:inline-block;width:18px;height:0;border-top:4px solid var(--accent);vertical-align:middle;margin-right:6px}
 .leg i.l{border-top-color:var(--load)}
 .leg i.g{border-top:2px dashed var(--ghost)}
+.kofi-note{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.kofi-note p{margin:0;color:var(--muted)}
+.kofi-btn{display:inline-block;font-weight:600;color:var(--bg);background:var(--accent);padding:8px 16px;border-radius:6px;text-decoration:none}
+.kofi-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -135,13 +139,14 @@ ul.plain li{margin-bottom:4px}
         <h2>Assumptions and checks</h2>
         <ul class="plain">
           <li>One straight plank on two supports, loads acting straight down. One support is a pin and the other a roller, so each gives only an upward push. Both loads are point loads. The plank's own weight is spread evenly along its length.</li>
-          <li>Balance of vertical forces: R<sub>A</sub> + R<sub>B</sub> = total load. Balance of turning effect about the left support gives R<sub>B</sub>. Then R<sub>A</sub> follows. Draft v0.1, not yet reviewed by a lecturer.</li>
+          <li>Balance of vertical forces: R<sub>A</sub> + R<sub>B</sub> = total load. Balance of turning effect about the left support gives R<sub>B</sub>. Then R<sub>A</sub> follows. Draft v0.1.</li>
           <li>Real supports can also push sideways, planks bend and sag, and real loads are not points. This is a learning aid. Real scaffolds and structures must be designed and checked to the applicable standards.</li>
         </ul>
         <p class="chk" id="chk"></p>
       </section>
     </div>
   </div>
+<footer class="kofi-note"><p>This lab is free to use. If it helped you, you can support its making.</p><a class="kofi-btn" href="https://ko-fi.com/theemberpressstudio" target="_blank" rel="noopener">Buy me a Ko-fi</a></footer>
 </div>
 
 <script>
